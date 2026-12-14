@@ -1,0 +1,16 @@
+# 個人筆記：試算表網址、部署網址等，不上傳
+local/
+
+# 系統與編輯器檔案
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# 匯出的檔案
+*.xlsx
+*.pdf
+
+# clasp（若之後用 clasp 同步 Apps Script，登入資訊不上傳）
+.clasprc.json
