@@ -16,7 +16,9 @@ const HEADERS = {
   '總覽': ['ID', '項目', '內容'],
   '每日': ['ID', '日期', '標題', '上午', '下午', '晚上', '住宿', '交通方式', '要先訂的票', '預算(円)', '備註'],
   '行程': ['ID', '日期', '時間', '類別', '項目', '地點', '交通', '費用(円)', '預訂狀態', '備註', '連結'],
-  '交通': ['ID', '日期', '區間', '交通工具', '所需時間', '票價(円)', '預約', '資料來源'],
+  '交通': ['ID', '日期', '區間', '交通工具', '所需時間', '票價(円)', '預約', '資料來源', '金額(円)', '台灣付(TWD)'],
+  '票券': ['ID', '日期', '票券名稱', '類型', '數量', '單價(円)', '台灣付(TWD)', '預訂狀態', '確認編號', '連結', '備註'],
+  '餐飲': ['ID', '日期', '餐別', '店名', '地點', '推薦餐點', '費用(円)', '預訂狀態', '連結', '備註'],
   '住宿': ['ID', '入住日', '晚數', '地點', '住宿名稱', '費用(TWD)', '預訂狀態', '確認編號', '入住退房時間', '離車站', '備註'],
   '祭典': ['ID', '活動', '地點', '日期與時間', '對本行程', '資料來源'],
   '預算': ['ID', '項目', '日本付(円)', '台灣付(TWD)', '說明'],
@@ -24,26 +26,43 @@ const HEADERS = {
   '待查': ['ID', '項目', '哪一天', '去哪查', '結果'],
 };
 const TABLES = Object.keys(HEADERS);
+const VERSION = 2;  // 網頁會檢查這個數字，太舊時提醒更新部署
 
 // 這些欄位設成純文字，避免試算表把 2027-01-10 或 18:50 自動轉成日期時間
 const TEXT_COLUMNS = ['ID', '日期', '時間', '入住日'];
 
 /**
  * 在 Apps Script 編輯器選這個函式按「執行」：
- * 建立缺少的工作表（已存在的不會動），並在沒有金鑰時產生一組。
+ * 建立缺少的工作表；已存在的工作表只在最右邊補上缺少的欄位，原有資料不動。
+ * 沒有金鑰時產生一組。可以重複執行。
  */
 function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   TABLES.forEach(name => {
-    if (ss.getSheetByName(name)) return;
-    const sheet = ss.insertSheet(name);
-    const headers = HEADERS[name];
-    sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
-    sheet.setFrozenRows(1);
-    headers.forEach((h, i) => {
-      if (TEXT_COLUMNS.indexOf(h) >= 0) sheet.getRange(1, i + 1, sheet.getMaxRows(), 1).setNumberFormat('@');
+    const wanted = HEADERS[name];
+    let sheet = ss.getSheetByName(name);
+    let added = wanted;  // 這次新加的欄位：只對它們設定純文字格式，不動既有資料
+    if (!sheet) {
+      sheet = ss.insertSheet(name);
+      sheet.getRange(1, 1, 1, wanted.length).setValues([wanted]).setFontWeight('bold');
+      sheet.setFrozenRows(1);
+      if (name === '清單') sheet.getRange(2, wanted.indexOf('完成') + 1, sheet.getMaxRows() - 1, 1).insertCheckboxes();
+    } else {
+      const have = sheet.getLastColumn() ? headers_(sheet) : [];
+      const missing = added = wanted.filter(h => have.indexOf(h) < 0);
+      if (missing.length) {
+        const start = have.length + 1;
+        if (start + missing.length - 1 > sheet.getMaxColumns()) {
+          sheet.insertColumnsAfter(sheet.getMaxColumns(), start + missing.length - 1 - sheet.getMaxColumns());
+        }
+        sheet.getRange(1, start, 1, missing.length).setValues([missing]).setFontWeight('bold');
+        Logger.log(name + ' 補上欄位：' + missing.join('、'));
+      }
+    }
+    const headers = headers_(sheet);
+    added.filter(h => TEXT_COLUMNS.indexOf(h) >= 0).forEach(h => {
+      sheet.getRange(1, headers.indexOf(h) + 1, sheet.getMaxRows(), 1).setNumberFormat('@');
     });
-    if (name === '清單') sheet.getRange(2, headers.indexOf('完成') + 1, sheet.getMaxRows() - 1, 1).insertCheckboxes();
   });
 
   const props = PropertiesService.getScriptProperties();
@@ -60,8 +79,13 @@ function doGet(e) {
     checkToken_(e.parameter.token);
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const data = {};
-    TABLES.forEach(name => { data[name] = readTable_(getSheet_(ss, name)); });
-    return { ok: true, data: data, sheetUrl: ss.getUrl() };
+    const missing = [];
+    TABLES.forEach(name => {
+      const sheet = ss.getSheetByName(name);
+      if (sheet) data[name] = readTable_(sheet);
+      else { data[name] = []; missing.push(name); }
+    });
+    return { ok: true, version: VERSION, missing: missing, data: data, sheetUrl: ss.getUrl() };
   });
 }
 
@@ -100,7 +124,7 @@ function checkToken_(token) {
 
 function getSheet_(ss, name) {
   const sheet = ss.getSheetByName(name);
-  if (!sheet) throw new Error('找不到工作表：' + name);
+  if (!sheet) throw new Error('找不到工作表：' + name + '。請在 Apps Script 重新執行 setup');
   return sheet;
 }
 
@@ -156,6 +180,8 @@ function clean_(v) {
 
 function saveRow_(sheet, row) {
   const headers = headers_(sheet);
+  const absent = HEADERS[sheet.getName()].filter(h => headers.indexOf(h) < 0 && row[h] !== undefined && row[h] !== '');
+  if (absent.length) throw new Error('試算表「' + sheet.getName() + '」缺少欄位：' + absent.join('、') + '。請在 Apps Script 重新執行 setup');
   if (!row.ID) row.ID = Utilities.getUuid().slice(0, 8);
   const values = [headers.map(h => clean_(row[h]))];
 
