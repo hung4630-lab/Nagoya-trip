@@ -581,7 +581,17 @@ const budgetTotal = () => rows('預算').reduce((s, b) => s + num(b['日本付(�
 const people = () => { const r = rows('總覽').find(r => String(r.項目).trim() === '人數'); return Math.max(0, Math.round(num(r?.內容))); };
 // 每日結算：預算表每一列 = 一筆花費，依「日期」分天；日期空白的算「全程／出發前」
 const rowTwd = b => num(b['日本付(円)']) * rate() + num(b['台灣付(TWD)']);
-const dayBudget = date => rows('預算').filter(b => (ISO.test(b.日期) ? b.日期 : '') === date);
+// 每張卡片裡的順序：住宿 → 交通 → 餐飲 → 其他（新增的項目），同一類照原本先後
+const budgetKind = b => {
+  const t = String(b.項目 ?? '');
+  if (/^住宿|飯店|旅館/.test(t)) return 0;
+  if (/交通|JR|名鐵|μ-SKY|巴士|纜車|機票|航班|地鐵|特急|新幹線|電車|計程車|Linimo|車資|車票|周遊券/i.test(t)) return 1;
+  if (/餐|飯|料理|吃|咖啡|甜點|拉麵|壽司/.test(t)) return 2;
+  return 3;
+};
+const dayBudget = date => rows('預算').map((b, i) => ({ b, i }))
+  .filter(x => (ISO.test(x.b.日期) ? x.b.日期 : '') === date)
+  .sort((x, y) => budgetKind(x.b) - budgetKind(y.b) || x.i - y.i).map(x => x.b);
 const daySum = date => dayBudget(date).reduce((s, b) => s + rowTwd(b), 0);
 
 /* ================= Tabs ================= */
@@ -1002,7 +1012,8 @@ $('#btnExcel').addEventListener('click', async () => {
   add(sheetFrom(pick('祭典'), [22, 22, 50, 50, 40]), '季節與祭典');
 
   // 每日結算 with live formulas: 金額 = 日本付 × 匯率 + 台灣付
-  const budget = sortByDate(rows('預算').map(b => ({ ...b, 日期: ISO.test(b.日期) ? b.日期 : '' })), '日期'), n = budget.length, rateRow = n + 4;
+  const bDates = [...new Set(['', ...tripDates(), ...rows('預算').map(b => ISO.test(b.日期) ? b.日期 : '')])].sort();
+  const budget = bDates.flatMap(d => dayBudget(d).map(b => ({ ...b, 日期: d }))), n = budget.length, rateRow = n + 4;
   const aoa = [['日期', '項目', '金額(TWD)', '日本付(円)', '台灣付(TWD)', '說明']];
   budget.forEach((b, i) => aoa.push([b.日期 || '全程／出發前', b.項目, { f: `ROUND(D${i + 2}*$C$${rateRow},0)+E${i + 2}` },
     blank(b['日本付(円)']), blank(b['台灣付(TWD)']), b.說明]));
