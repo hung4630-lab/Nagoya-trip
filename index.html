@@ -118,6 +118,9 @@
   .badge.待預訂 { background: var(--orange-soft); color: var(--orange); }
   .badge.待確認, .badge.未查 { background: var(--yellow-soft); color: var(--yellow); }
   .badge.不需預訂 { color: var(--muted); background: #f1efe9; }
+  .badge.建議 { background: #e3effa; color: #1f5fa8; }
+  .golink { display: inline-block; font-size: 13px; font-weight: 700; text-decoration: none; background: #fdeae2; color: var(--accent);
+            padding: 1px 10px; border-radius: 999px; white-space: nowrap; }
   .empty { color: var(--muted); font-size: 14px; padding: 6px 0; }
   .muted { color: var(--muted); }
   .small { font-size: 14px; }
@@ -205,6 +208,7 @@
     .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
     .stat:first-child { grid-column: 1 / -1; }
     .stat:first-child .value { font-size: 28px; }
+    .stat:nth-child(even):last-child { grid-column: 1 / -1; }
     .stat .value { font-size: 20px; }
     .item { grid-template-columns: 56px 1fr; }
     .item .side { grid-column: 2; text-align: left; white-space: normal; }
@@ -339,7 +343,7 @@
 /* ================= Trip & schema ================= */
 const TRIP = { start: '2027-01-10', end: '2027-01-17', title: '名古屋高山下呂賞雪之旅' };
 const DEFAULT_RATE = 0.206;
-const STATUS = ['', '已預訂', '待預訂', '待確認', '不需預訂'];
+const STATUS = ['', '已預訂', '待預訂', '待確認', '不需預訂', '建議'];
 const TIME_WORDS = { 早上: '07:00', 上午: '09:00', 白天: '10:00', 中午: '12:00', 下午: '14:00',
                      傍晚: '17:00', 晚上: '20:00', 全天: '06:00', 備案: '23:59' };
 
@@ -471,6 +475,9 @@ const localISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,
 const addDays = (s, n) => { const d = parseDate(s); if (isNaN(d)) return s; d.setDate(d.getDate() + n); return localISO(d); };
 const fmtDay = s => { s = String(s ?? ''); if (!ISO.test(s)) return esc(s); const d = parseDate(s); return `${d.getMonth() + 1}/${d.getDate()}（${WEEK[d.getDay()]}）`; };
 const isTrue = v => v === true || String(v).toUpperCase() === 'TRUE';
+// 文字裡的網址變成可以點的連結
+const linkify = s => esc(s).replace(/https?:\/\/[^\s<"'）)]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]}</a>`);
+const goLink = url => url && /^https?:\/\//i.test(url) ? `<a class="golink" href="${esc(url)}" target="_blank" rel="noopener">🔗 查詢</a>` : '';
 const link = (url, text) => url && /^https?:\/\//i.test(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>` : '';
 const rate = () => { const r = rows('總覽').find(r => String(r.項目).trim() === '匯率'); return num(r?.內容) || DEFAULT_RATE; };
 
@@ -589,13 +596,11 @@ function renderStats() {
   const n = people();
   const pending = [...rows('行程'), ...rows('住宿'), ...rows('票券'), ...rows('餐飲')].filter(r => r.預訂狀態 === '待預訂' || r.預訂狀態 === '待確認').length;
   const todo = rows('清單').filter(c => !isTrue(c.完成)).length;
-  const unknown = rows('待查').filter(q => !String(q.結果 ?? '').trim()).length;
   $('#stats').innerHTML = `
     <div class="stat"><div class="label">花費結算</div><div class="value">${twd(costTotal())}</div>${n > 1 ? `<div class="hint">每人 ${twd(costTotal() / n)}</div>` : ''}</div>
     <div class="stat"><div class="label">預算合計</div><div class="value">${twd(budgetTotal())}</div></div>
     <div class="stat"><div class="label">待預訂／待確認</div><div class="value ${pending ? 'warn' : ''}">${pending} 項</div></div>
-    <div class="stat"><div class="label">清單未完成</div><div class="value ${todo ? 'warn' : ''}">${todo} 項</div></div>
-    <div class="stat"><div class="label">待查未填</div><div class="value ${unknown ? 'warn' : ''}">${unknown} 項</div></div>`;
+    <div class="stat"><div class="label">清單未完成</div><div class="value ${todo ? 'warn' : ''}">${todo} 項</div></div>`;
 }
 
 function renderDays() {
@@ -632,11 +637,11 @@ function renderDays() {
           <div>
             <div class="name">${r.類別 ? `<span class="chip ${esc(r.類別)}">${esc(r.類別)}</span>` : ''}${esc(r.項目)}</div>
             ${r.地點 || r.交通 ? `<div class="meta">${[r.地點, r.交通].filter(Boolean).map(esc).join('｜')}</div>` : ''}
-            ${r.備註 ? `<div class="meta">${esc(r.備註)}</div>` : ''}
+            ${r.備註 ? `<div class="meta">${linkify(r.備註)}</div>` : ''}
           </div>
           <div class="side">
             ${num(r['費用(円)']) ? yen(num(r['費用(円)'])) + '<br>' : ''}
-            ${statusBadge(r.預訂狀態)} ${link(r.連結, '連結')}
+            ${statusBadge(r.預訂狀態)} ${goLink(r.連結)}
             <div>${rowButtons('行程', r.ID)}</div>
           </div>
         </div>`).join('') : '<div class="empty">這天還沒有安排</div>'}
@@ -660,14 +665,14 @@ function renderTransport() {
     <thead><tr><th>日期</th><th>區間</th><th>交通工具</th><th>所需時間</th><th>票價說明</th><th class="num">金額</th><th>預約</th><th></th><th></th></tr></thead>
     <tbody>${list.map(r => `<tr>
       <td>${fmtDay(r.日期)}</td><td>${esc(r.區間)}</td><td>${esc(r.交通工具)}</td><td>${esc(r.所需時間)}</td>
-      <td>${String(r['票價(円)']).includes('待查') ? '<span class="badge 未查">待查</span>' : esc(r['票價(円)'])}</td>
+      <td>${esc(r['票價(円)'])}</td>
       <td class="num">${moneyCell(num(r['金額(円)']), num(r['台灣付(TWD)']))}</td>
-      <td class="small">${esc(r.預約)}</td><td class="small">${link(r.資料來源, '來源')}</td><td>${rowButtons('交通', r.ID)}</td>
+      <td class="small">${linkify(r.預約)}</td><td class="small">${goLink(r.資料來源)}</td><td>${rowButtons('交通', r.ID)}</td>
     </tr>`).join('') || '<tr><td colspan="9" class="empty">沒有資料</td></tr>'}</tbody>
     ${list.length ? `<tfoot><tr><td colspan="5">合計</td><td class="num">${moneyCell(list.reduce((s, r) => s + num(r['金額(円)']), 0), list.reduce((s, r) => s + num(r['台灣付(TWD)']), 0), true)}</td><td colspan="3"></td></tr></tfoot>` : ''}
     </table></div>
     ${addButton('交通', '新增交通')}
-    <p class="hint">「票價說明」可以寫文字（例：單程 2,800／待查）；「金額」才會算進花費結算。用周遊券的段落金額留空，券錢記在「票券」。</p></div>`;
+    <p class="hint">票價、時刻按「🔗 查詢」看最新資料。「票價說明」可以寫文字（例：單程 2,800／待查）；「金額」才會算進花費結算。用周遊券的段落金額留空，券錢記在「票券」。</p></div>`;
 }
 
 const moneyCell = (y, t, showZero) => [y || (showZero && !t) ? yen(y) : '', t ? twd(t) : ''].filter(Boolean).join('<br>');
@@ -772,13 +777,14 @@ function renderChecklist() {
         </div>`).join('')}</div>`;
     }).join('') || '<div class="empty">沒有資料</div>'}
     ${addButton('清單', '新增清單項目')}</div>
-    <div class="card"><h2>待查清單</h2><div class="table-wrap"><table>
-      <thead><tr><th>項目</th><th>哪一天</th><th>去哪查</th><th>結果</th><th></th></tr></thead>
-      <tbody>${qs.map(q => `<tr><td>${esc(q.項目)}</td><td>${esc(q.哪一天)}</td><td class="small">${esc(q.去哪查)}</td>
-        <td>${String(q.結果 ?? '').trim() ? esc(q.結果) : '<span class="badge 未查">未查</span>'}</td><td>${rowButtons('待查', q.ID)}</td></tr>`).join('')
+    <div class="card"><h2>查詢連結</h2><div class="table-wrap"><table>
+      <thead><tr><th>項目</th><th>哪一天</th><th>連結</th><th>備註</th><th></th></tr></thead>
+      <tbody>${qs.map(q => `<tr><td>${esc(q.項目)}</td><td>${esc(q.哪一天)}</td>
+        <td>${/^https?:\/\//i.test(String(q.去哪查 ?? '').trim()) ? goLink(String(q.去哪查).trim()) : linkify(q.去哪查)}</td>
+        <td class="small">${linkify(q.結果)}</td><td>${rowButtons('待查', q.ID)}</td></tr>`).join('')
         || '<tr><td colspan="5" class="empty">沒有資料</td></tr>'}</tbody></table></div>
-    ${addButton('待查', '新增待查項目')}
-    <p class="hint">查到後按「編輯」→「修改」把結果填進去。</p></div>`;
+    ${addButton('待查', '新增查詢連結')}
+    <p class="hint">出發前按「🔗 查詢」看最新的時刻、票價和營業時間。</p></div>`;
 }
 
 function render() {
@@ -1019,7 +1025,7 @@ $('#btnExcel').addEventListener('click', async () => {
   add(wsC, '花費結算');
 
   add(sheetFrom(rows('清單').map(c => ({ 時機: c.時機, 事項: c.事項, 完成: isTrue(c.完成) ? '✓' : '', 備註: c.備註 })), [14, 60, 6, 36]), '出發前清單');
-  add(sheetFrom(pick('待查'), [50, 12, 30, 40]), '待查清單');
+  add(sheetFrom(pick('待查'), [50, 12, 60, 40]), '查詢連結');
 
   XLSX.writeFile(wb, `${TRIP.title}_${TRIP.start.slice(0, 7)}.xlsx`);
   toast('已匯出 Excel');
