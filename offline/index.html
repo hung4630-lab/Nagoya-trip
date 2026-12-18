@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1c3248">
+<meta name="theme-color" content="#34639a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,11 +15,11 @@
 <style>
   :root {
     --bg: #edf2f7; --card: #fff; --text: #22303a; --muted: #6a7884; --line: #dfe6ee;
-    --navy: #0f5368; --navy-soft: #e3f1f2; --accent: #e76f51; --sky: #2a9d8f;
-    --sand: #f4a261; --sun: #e9c46a;
+    --navy: #2b5c8a; --navy-soft: #e4effa; --accent: #f26b86; --sky: #5bb8d6;
+    --sand: #ffb07c; --sun: #ffd36e; --pink-soft: #ffe8ee;
     --green: #2a7f62; --green-soft: #e1f3ea; --orange: #c2551f; --orange-soft: #fdeee3;
     --yellow: #8a6d00; --yellow-soft: #fbf3d6; --red: #c0392b;
-    --radius: 18px; --shadow: 0 4px 18px rgba(34, 48, 58, .07);
+    --radius: 22px; --shadow: 0 4px 18px rgba(34, 48, 58, .07);
     --navh: 64px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -31,7 +31,7 @@
 
   /* ---------- Header ---------- */
   header { position: relative; color: #fff; overflow: hidden;
-           background: linear-gradient(170deg, #1c3248 0%, #34587a 50%, #7d9db8 100%);
+           background: linear-gradient(170deg, #34639a 0%, #5f93c8 55%, #eab3c8 100%);
            padding: calc(14px + env(safe-area-inset-top)) 18px 54px; }
   header::before { content: ''; position: absolute; right: -50px; top: -50px; width: 200px; height: 200px; border-radius: 50%;
                    background: radial-gradient(circle, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 70%); }
@@ -47,9 +47,24 @@
                     radial-gradient(2px 2px at 50px 220px, #fff 50%, transparent 51%);
                   background-size: 280px 240px; animation: snowfall 9s linear infinite; }
   @keyframes snowfall { from { background-position: 0 0; } to { background-position: 40px 240px; } }
+  .snowman { position: absolute; right: 18px; bottom: 6px; width: 64px; height: 77px; z-index: 1;
+             transform-origin: 50% 100%; animation: wobble 3.2s ease-in-out infinite; filter: drop-shadow(0 3px 4px rgba(0,0,0,.18)); }
+  @keyframes wobble { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-2px); } }
+  .flake { position: absolute; color: #fff; opacity: .8; pointer-events: none; animation: twirl 7s linear infinite; }
+  .flake.f1 { left: 62%; top: 14px; font-size: 18px; }
+  .flake.f2 { left: 78%; top: 54px; font-size: 13px; animation-duration: 9s; }
+  .flake.f3 { left: 48%; top: 92px; font-size: 15px; animation-duration: 11s; animation-direction: reverse; }
+  @keyframes twirl { from { transform: rotate(0) translateY(0); } 50% { transform: rotate(180deg) translateY(6px); } to { transform: rotate(360deg) translateY(0); } }
+  body.scrolled .snowman, body.scrolled .flake { display: none; }
+  .day-head .dayno::before { content: '❄ '; }
+  .card > h2::after, .page-title::after { content: ' ❄'; color: var(--sky); font-size: .7em; vertical-align: middle; }
+  nav button.active .ic { animation: pop .35s ease-out; display: inline-block; }
+  @keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+  .card { border: 2px solid #eaf2fb; }
+  .add-btn { border-radius: 16px !important; }
   #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
   main { position: relative; z-index: 1; }
-  @media (prefers-reduced-motion: reduce) { header::after { animation: none; } #snow { display: none; } }
+  @media (prefers-reduced-motion: reduce) { header::after, .snowman, .flake, nav button.active .ic { animation: none; } #snow { display: none; } }
   .wrap { max-width: 980px; margin: 0 auto; position: relative; }
   .hero-top { display: flex; align-items: center; gap: 8px; }
   .brand { font-size: 13px; letter-spacing: .12em; opacity: .85; font-weight: 600; }
@@ -339,14 +354,28 @@
       <button id="btnSettings" type="button" title="備份"><span class="ic">💾</span><span class="lb">備份</span></button>
     </div>
   </div>
+  <svg class="snowman" viewBox="0 0 80 96" aria-hidden="true">
+    <ellipse cx="40" cy="70" rx="24" ry="22" fill="#fff"/>
+    <circle cx="40" cy="38" r="17" fill="#fff"/>
+    <path d="M22 26 Q40 2 58 26 Z" fill="#f26b86"/><circle cx="40" cy="8" r="5" fill="#fff"/>
+    <rect x="20" y="24" width="40" height="6" rx="3" fill="#fff" opacity=".9"/>
+    <circle cx="34" cy="37" r="2.4" fill="#2b3a4a"/><circle cx="46" cy="37" r="2.4" fill="#2b3a4a"/>
+    <circle cx="29" cy="43" r="3" fill="#ffb3c1" opacity=".8"/><circle cx="51" cy="43" r="3" fill="#ffb3c1" opacity=".8"/>
+    <path d="M40 40 L50 43 L40 45 Z" fill="#ff9a3c"/>
+    <path d="M35 47 Q40 51 45 47" stroke="#2b3a4a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <path d="M24 52 Q40 60 56 52 L56 58 Q40 66 24 58 Z" fill="#5bb8d6"/><rect x="48" y="56" width="7" height="16" rx="3" fill="#5bb8d6"/>
+    <circle cx="40" cy="68" r="2.2" fill="#2b3a4a"/><circle cx="40" cy="78" r="2.2" fill="#2b3a4a"/>
+    <path d="M17 62 L4 52" stroke="#8a5a3c" stroke-width="2.4" stroke-linecap="round"/><path d="M63 62 L76 52" stroke="#8a5a3c" stroke-width="2.4" stroke-linecap="round"/>
+  </svg>
+  <span class="flake f1" aria-hidden="true">❄</span><span class="flake f2" aria-hidden="true">❅</span><span class="flake f3" aria-hidden="true">❆</span>
   <svg class="mountains" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 46 L0 30 L120 12 L210 26 L330 4 L430 24 L520 14 L640 30 L760 8 L880 26 L980 16 L1090 28 L1200 10 L1200 46 Z" fill="rgba(255,255,255,.55)"/>
     <path d="M0 46 L0 36 L90 26 L200 38 L300 22 L420 36 L560 24 L700 38 L820 26 L960 38 L1080 28 L1200 36 L1200 46 Z" fill="#edf2f7"/>
   </svg>
 </header>
 <nav><div class="wrap">
-  <button data-tab="overview" class="active"><span class="ic">🗓️</span><span>行程</span></button>
-  <button data-tab="info"><span class="ic">🧭</span><span>總覽</span></button>
+  <button data-tab="info" class="active"><span class="ic">🧭</span><span>總覽</span></button>
+  <button data-tab="overview"><span class="ic">🗓️</span><span>行程</span></button>
   <button data-tab="transport"><span class="ic">🚄</span><span>交通</span></button>
   <button data-tab="lodging"><span class="ic">🏨</span><span>住宿</span></button>
   <button data-tab="budget"><span class="ic">💰</span><span>結算</span></button>
@@ -925,8 +954,8 @@ function renderCountdown() {
   const today = localISO(new Date());
   const days = Math.round((parseDate(TRIP.start) - parseDate(today)) / 864e5);
   const dayNo = Math.round((parseDate(today) - parseDate(TRIP.start)) / 864e5) + 1;
-  $('#countdown').innerHTML = days > 0 ? `<span class="countdown">出發倒數 <b>${days}</b> 天</span>`
-    : today <= TRIP.end ? `<span class="countdown">旅行中・Day <b>${dayNo}</b></span>`
+  $('#countdown').innerHTML = days > 0 ? `<span class="countdown">⛄ 出發倒數 <b>${days}</b> 天</span>`
+    : today <= TRIP.end ? `<span class="countdown">☃️ 旅行中・Day <b>${dayNo}</b></span>`
     : `<span class="countdown">旅程完成 🎉</span>`;
 }
 
@@ -1007,7 +1036,7 @@ $('#editForm').addEventListener('submit', async e => {
 $('#editCancel').addEventListener('click', () => $('#editDialog').close());
 
 /* ================= Clicks ================= */
-const TAB_NAMES = ['overview', 'info', 'transport', 'lodging', 'budget', 'journal', 'events', 'checklist'];
+const TAB_NAMES = ['info', 'overview', 'transport', 'lodging', 'budget', 'journal', 'events', 'checklist'];
 const TAB_TITLES = { overview: '全行程', info: '總覽', transport: '交通', lodging: '住宿',
   budget: '每日結算', journal: '心情小語', events: '季節與祭典', checklist: '清單' };
 function showTab(name) {
@@ -1226,7 +1255,7 @@ $('#btnExcel').addEventListener('click', async () => {
     W = innerWidth; H = innerHeight; c.width = W * r; c.height = H * r; g.setTransform(r, 0, 0, r, 0, 0);
     const n = Math.round(Math.min(90, W * H / 9000));
     flakes = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H,
-      r: 1 + Math.random() * 2.6, v: .3 + Math.random() * .8, d: Math.random() * 6.28 }));
+      r: 1 + Math.random() * 2.6, v: .3 + Math.random() * .8, d: Math.random() * 6.28, star: Math.random() < .25 }));
   };
   size(); addEventListener('resize', size);
   const tick = () => {
@@ -1236,7 +1265,8 @@ $('#btnExcel').addEventListener('click', async () => {
       for (const f of flakes) {
         f.y += f.v; f.d += .01; f.x += Math.sin(f.d) * .4;
         if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
-        g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.28); g.fill();
+        if (f.star) { g.font = (8 + f.r * 4) + 'px sans-serif'; g.fillText('❄', f.x, f.y); }
+        else { g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.28); g.fill(); }
       }
     }
     requestAnimationFrame(tick);
@@ -1252,7 +1282,7 @@ addEventListener('scroll', () => {
   else if (scrolled && y < 10) { scrolled = false; document.body.classList.remove('scrolled'); }
 }, { passive: true });
 const startTab = location.hash.slice(1);
-showTab(TAB_NAMES.includes(startTab) ? startTab : 'overview');
+showTab(TAB_NAMES.includes(startTab) ? startTab : 'info');
 loadData();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
