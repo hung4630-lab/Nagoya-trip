@@ -1061,7 +1061,13 @@ const bkInfo = () => {
 };
 $('#btnSettings').addEventListener('click', () => { bkInfo(); $('#settingsDialog').showModal(); });
 $('#settingsCancel').addEventListener('click', () => $('#settingsDialog').close());
+// Android App 版：用系統的「儲存檔案」畫面；匯出 Excel、列印在 App 裡不能用
+if (window.AndroidBridge) ['#btnExcel', '#btnPrint'].forEach(q => $(q)?.remove());
 $('#bkDownload').addEventListener('click', () => {
+  if (window.AndroidBridge) {
+    AndroidBridge.saveFile(`旅行手帳備份-${localISO(new Date())}.json`, JSON.stringify({ app: 'nagoya-trip-offline', saved: new Date().toISOString(), data }, null, 1));
+    return;
+  }
   const blob = new Blob([JSON.stringify({ app: 'nagoya-trip-offline', saved: new Date().toISOString(), data }, null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
