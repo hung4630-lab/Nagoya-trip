@@ -162,6 +162,10 @@
   .note:first-of-type { border-top: none; }
   .note-time { color: var(--accent); font-weight: 700; font-size: 13px; }
   .note-text { white-space: pre-wrap; line-height: 1.75; }
+  .thumb-wrap { position: relative; display: inline-block; }
+  .thumb-del { position: absolute; top: 2px; right: -6px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff;
+               background: rgba(34,48,58,.85); color: #fff; font-size: 13px; line-height: 1; cursor: pointer; padding: 0; }
+  .thumb-del:hover { background: var(--red); }
   .thumb { display: inline-block; padding: 0; border: none; background: none; cursor: zoom-in; margin-top: 8px; }
   .thumb img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; display: block; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
   #zoomDialog { background: transparent; box-shadow: none; width: auto; max-width: 96vw; max-height: none; padding: 0; margin: auto; border-radius: 12px; }
@@ -806,7 +810,19 @@ document.addEventListener('click', e => {
   box.querySelector('input[type=file]').value = ''; box.querySelector('.photo-preview').innerHTML = ''; b.hidden = true;
 });
 
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
+  const del = e.target.closest('[data-delphoto]');
+  if (del) {
+    const j = rows('心情').find(r => String(r.ID) === del.dataset.delphoto);
+    if (!j) return;
+    const noText = !String(j.文字 ?? '').trim();
+    if (!confirm(noText ? '刪除這張照片？這則心情只有照片，會整則刪掉。' : '刪除這張照片？文字會留著。')) return;
+    try {
+      if (noText) await deleteRow('心情', j.ID); else await saveRow('心情', { ...j, 照片ID: '' });
+      toast('照片已刪除');
+    } catch (err) { toast('刪除失敗：' + err.message, true); }
+    return;
+  }
   const t = e.target.closest('[data-zoom]');
   if (t) {
     const j = rows('心情').find(r => String(r.ID) === t.dataset.zoom);
@@ -826,7 +842,7 @@ function renderJournal() {
       ${notes.map(j => `<div class="note">
         ${j.時間 ? `<div class="note-time">${esc(j.時間)}</div>` : ''}
         ${String(j.文字 ?? '').trim() ? `<div class="note-text">${linkify(j.文字)}</div>` : ''}
-        ${String(j.照片ID ?? '').startsWith('data:image/') ? `<button type="button" class="thumb" data-zoom="${esc(j.ID)}" title="點開看大圖"><img src="${esc(j.照片ID)}" alt=""></button>` : ''}
+        ${String(j.照片ID ?? '').startsWith('data:image/') ? `<span class="thumb-wrap"><button type="button" class="thumb" data-zoom="${esc(j.ID)}" title="點開看大圖"><img src="${esc(j.照片ID)}" alt=""></button><button type="button" class="thumb-del" data-delphoto="${esc(j.ID)}" title="刪除照片" aria-label="刪除照片">✕</button></span>` : ''}
         <div>${rowButtons('心情', j.ID)}</div>
       </div>`).join('') || '<div class="empty note-empty">還沒有心情小語</div>'}
       <button class="add-btn" data-add="心情" data-date="${date}">＋ 寫心情／加照片</button>
