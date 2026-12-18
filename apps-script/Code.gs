@@ -24,9 +24,10 @@ const HEADERS = {
   '預算': ['ID', '項目', '日本付(円)', '台灣付(TWD)', '說明', '日期'],
   '清單': ['ID', '時機', '事項', '完成', '備註'],
   '待查': ['ID', '項目', '哪一天', '去哪查', '結果'],
+  '心情': ['ID', '日期', '時間', '文字', '照片ID'],
 };
 const TABLES = Object.keys(HEADERS);
-const VERSION = 2;  // 網頁會檢查這個數字，太舊時提醒更新部署
+const VERSION = 3;  // 網頁會檢查這個數字，太舊時提醒更新部署
 
 // 這些欄位設成純文字，避免試算表把 2027-01-10 或 18:50 自動轉成日期時間
 const TEXT_COLUMNS = ['ID', '日期', '時間', '入住日'];
@@ -72,6 +73,7 @@ function setup() {
     props.setProperty('TOKEN', token);
   }
   Logger.log('存取金鑰（網頁「設定」要填這個）：' + token);
+  Logger.log('照片資料夾：' + photoFolder_().getUrl());
 }
 
 function doGet(e) {
@@ -93,6 +95,7 @@ function doPost(e) {
   return respond_(() => {
     const body = JSON.parse(e.postData.contents);
     checkToken_(body.token);
+    if (body.action === 'upload') return { ok: true, id: uploadPhoto_(body) };
     if (TABLES.indexOf(body.table) < 0) throw new Error('未知的資料表：' + body.table);
 
     const lock = LockService.getScriptLock();
@@ -200,5 +203,38 @@ function saveRow_(sheet, row) {
 function deleteRow_(sheet, id) {
   const index = findRowIndex_(sheet, id);
   if (index < 0) throw new Error('找不到這筆資料，可能已被刪除');
+  // 心情小語的照片一起移到雲端硬碟的垃圾桶（30 天內可以救回）
+  const headers = headers_(sheet), col = headers.indexOf('照片ID');
+  if (col >= 0) {
+    const photoId = String(sheet.getRange(index, col + 1).getValue());
+    if (photoId && photoId.indexOf('data:') !== 0) {
+      try { DriveApp.getFileById(photoId).setTrashed(true); } catch (err) { /* 檔案已不在 */ }
+    }
+  }
   sheet.deleteRow(index);
+}
+
+/* ---------- 照片（心情小語） ---------- */
+
+// 照片存在雲端硬碟「旅行規劃網頁照片」資料夾；資料夾 ID 記在指令碼屬性 PHOTO_FOLDER
+function photoFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('PHOTO_FOLDER');
+  if (id) {
+    try { return DriveApp.getFolderById(id); } catch (err) { /* 被刪掉了，重建 */ }
+  }
+  const folder = DriveApp.createFolder('旅行規劃網頁照片');
+  props.setProperty('PHOTO_FOLDER', folder.getId());
+  return folder;
+}
+
+// 網頁傳來 base64 的 JPEG：存成檔案，設成「知道連結的人可以檢視」，網頁才能顯示
+function uploadPhoto_(body) {
+  if (!body.data) throw new Error('沒有收到照片');
+  const bytes = Utilities.base64Decode(body.data);
+  if (bytes.length > 15 * 1024 * 1024) throw new Error('照片太大');
+  const blob = Utilities.newBlob(bytes, body.mime || 'image/jpeg', body.name || ('photo-' + Date.now() + '.jpg'));
+  const file = photoFolder_().createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return file.getId();
 }

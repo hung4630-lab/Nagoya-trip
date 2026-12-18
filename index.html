@@ -55,7 +55,14 @@
   .toolbar .ic { font-size: 15px; line-height: 1; }
 
   /* ---------- Tabs (top on desktop, bottom bar on phones) ---------- */
-  nav { position: sticky; top: 0; z-index: 5; background: rgba(247,243,236,.94); backdrop-filter: blur(10px);
+  .topbar { position: sticky; top: 0; z-index: 6; }
+  header, header h1, .toolbar { transition: padding .2s, font-size .2s, margin .2s; }
+  body.scrolled header { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 12px; }
+  body.scrolled header h1 { font-size: 18px; margin-top: 2px; }
+  body.scrolled header .sub, body.scrolled #countdown, body.scrolled .mountains, body.scrolled .brand { display: none; }
+  body.scrolled .hero-top { position: absolute; right: 0; top: 0; }
+  body.scrolled .toolbar { margin-top: 8px; }
+  nav { z-index: 5; background: rgba(247,243,236,.94); backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
   nav .wrap { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 8px 18px; }
   nav .wrap::-webkit-scrollbar { display: none; }
@@ -150,7 +157,19 @@
   .day-bar .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--sky), var(--accent)); border-radius: 99px; }
   .day-bar b { font-variant-numeric: tabular-nums; }
   button.day-bar { background: none; border: none; padding: 2px 0; width: 100%; text-align: left; cursor: pointer; }
-  #tab-budget .card { scroll-margin-top: 70px; }
+  #tab-budget .card, .journal-day { scroll-margin-top: 140px; }
+  .note { padding: 12px 0; border-top: 1px solid var(--line); }
+  .note:first-of-type { border-top: none; }
+  .note-time { color: var(--accent); font-weight: 700; font-size: 13px; }
+  .note-text { white-space: pre-wrap; line-height: 1.75; }
+  .note-photo { display: block; width: 100%; max-height: 70vh; object-fit: cover; border-radius: 14px; margin-top: 8px; background: #efe9de; }
+  .journal-day .add-btn { margin-top: 12px; }
+  .fields .wide { grid-column: 1 / -1; }
+  .photo-field { display: flex; flex-direction: column; gap: 6px; }
+  .photo-label { font-size: 14px; color: var(--muted); font-weight: 600; }
+  .photo-preview img { width: 100%; max-height: 260px; object-fit: contain; border-radius: 12px; background: #f4efe6; }
+  .photo-actions { display: flex; gap: 8px; }
+  .photo-actions .pick { display: inline-flex; align-items: center; cursor: pointer; }
   .drop-zone { transition: box-shadow .15s, background .15s; }
   .drop-zone.over { box-shadow: 0 0 0 3px var(--sky); background: #f2fbfa; }
   body.editing .drag-row { cursor: grab; }
@@ -207,6 +226,9 @@
   @media (max-width: 640px) {
     body { font-size: 17px; }
     header { padding: calc(12px + env(safe-area-inset-top)) 16px 48px; }
+    body.scrolled header { padding: calc(6px + env(safe-area-inset-top)) 16px 10px; }
+    body.scrolled header h1 { font-size: 17px; padding-right: 80px; }
+    body.scrolled .toolbar button { padding: 6px 10px; }
     header h1 { font-size: 24px; }
     .toolbar { gap: 6px; }
     .toolbar button { padding: 8px 11px; }
@@ -274,6 +296,7 @@
 </head>
 <body>
 <div class="busy"></div>
+<div class="topbar">
 <header>
   <div class="wrap">
     <div class="hero-top"><span class="brand">✈︎ TRAVEL NOTEBOOK</span><span id="status" class="pill">本機模式</span></div>
@@ -299,9 +322,11 @@
   <button data-tab="transport"><span class="ic">🚄</span><span>交通</span></button>
   <button data-tab="lodging"><span class="ic">🏨</span><span>住宿</span></button>
   <button data-tab="budget"><span class="ic">💰</span><span>結算</span></button>
+  <button data-tab="journal"><span class="ic">📝</span><span>心情</span></button>
   <button data-tab="events"><span class="ic">🎐</span><span>祭典</span></button>
   <button data-tab="checklist"><span class="ic">✅</span><span>清單</span></button>
 </div></nav>
+</div>
 
 <main class="wrap">
   <div id="notice"></div>
@@ -314,6 +339,7 @@
   <section id="tab-transport" hidden></section>
   <section id="tab-lodging" hidden></section>
   <section id="tab-budget" hidden></section>
+  <section id="tab-journal" hidden></section>
   <section id="tab-events" hidden></section>
   <section id="tab-checklist" hidden></section>
 </main>
@@ -434,6 +460,12 @@ const SCHEMA = {
     { key: '連結', type: 'url' },
     { key: '備註', type: 'textarea', wide: true },
   ],
+  心情: [
+    { key: '日期', type: 'date', required: true },
+    { key: '時間', type: 'time' },
+    { key: '文字', type: 'textarea', wide: true, placeholder: '今天的心情、看到的風景…' },
+    { key: '照片ID', type: 'photo', wide: true, label: '照片（從照片庫選）' },
+  ],
   祭典: [
     { key: '活動', type: 'text', required: true },
     { key: '地點', type: 'text' },
@@ -522,8 +554,8 @@ async function loadData() {
   try {
     const json = await api();
     data = { ...emptyData(), ...json.data }; sheetUrl = json.sheetUrl || '';
-    backendNote = (json.version || 1) < 2
-      ? '試算表後端是舊版：票券、餐飲、交通金額存不進去。請把 repo 的 apps-script/Code.gs 貼到 Apps Script，執行 setup，再「管理部署作業 → 新版本」。'
+    backendNote = (json.version || 1) < 3
+      ? '試算表後端要更新才能存心情小語和照片：請把 GitHub 上的 apps-script/Code.gs 貼到 Apps Script，執行一次 setup（會要求雲端硬碟權限），再「管理部署作業 → 編輯 → 新版本 → 部署」。'
       : json.missing?.length ? `試算表缺少工作表：${json.missing.join('、')}。請在 Apps Script 執行一次 setup。` : '';
     lsSet(LS_DATA, data);
     setStatus('已連線試算表', 'cloud');
@@ -728,6 +760,64 @@ function renderBudget() {
   $('#tab-budget').innerHTML = summary + dayCards;
 }
 
+// 照片：連線試算表時存到雲端硬碟（存 ID），本機模式存縮小後的圖片
+const photoSrc = v => String(v).startsWith('data:') ? v : `https://drive.google.com/thumbnail?id=${encodeURIComponent(v)}&sz=w1600`;
+const photoFull = v => String(v).startsWith('data:') ? v : `https://drive.google.com/file/d/${encodeURIComponent(v)}/view`;
+let pickedPhoto = null;
+
+async function shrinkImage(file, max, quality) {
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { bmp = await new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => fail(new Error('這個檔案不是可以讀的照片')); i.src = URL.createObjectURL(file); }); }
+  const w = bmp.width, h = bmp.height, k = Math.min(1, max / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', quality);
+}
+
+async function uploadPhoto(file) {
+  if (!cloud()) return shrinkImage(file, 900, 0.72);
+  const dataUrl = await shrinkImage(file, 1800, 0.85);
+  const res = await api({ action: 'upload', name: `${Date.now()}.jpg`, mime: 'image/jpeg', data: dataUrl.split(',')[1] });
+  return res.id;
+}
+
+document.addEventListener('change', async e => {
+  const input = e.target.closest('input[data-photo-pick]');
+  if (!input || !input.files[0]) return;
+  pickedPhoto = input.files[0];
+  const box = input.closest('.photo-field');
+  box.querySelector('.photo-preview').innerHTML = `<img src="${URL.createObjectURL(pickedPhoto)}" alt="">`;
+  box.querySelector('[data-photo-clear]').hidden = false;
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-photo-clear]');
+  if (!b) return;
+  const box = b.closest('.photo-field');
+  pickedPhoto = null; box.querySelector('input[type=hidden]').value = '';
+  box.querySelector('input[type=file]').value = ''; box.querySelector('.photo-preview').innerHTML = ''; b.hidden = true;
+});
+
+function renderJournal() {
+  const list = rows('心情');
+  $('#tab-journal').innerHTML = tripDates().map(date => {
+    const notes = sortByTime(list.filter(j => j.日期 === date));
+    const inTrip = date >= TRIP.start && date <= TRIP.end;
+    const dayNo = inTrip ? 'Day ' + (Math.round((parseDate(date) - parseDate(TRIP.start)) / 864e5) + 1) : '';
+    const title = rows('每日').find(d => d.日期 === date)?.標題;
+    return `<div class="card journal-day">
+      <div class="day-head">${dayNo ? `<span class="dayno">${dayNo}</span>` : ''}<h2>${fmtDay(date)}</h2>${title ? `<span class="title">${esc(title)}</span>` : ''}</div>
+      ${notes.map(j => `<div class="note">
+        ${j.時間 ? `<div class="note-time">${esc(j.時間)}</div>` : ''}
+        ${String(j.文字 ?? '').trim() ? `<div class="note-text">${linkify(j.文字)}</div>` : ''}
+        ${j.照片ID ? `<a href="${esc(photoFull(j.照片ID))}" target="_blank" rel="noopener"><img class="note-photo" loading="lazy" src="${esc(photoSrc(j.照片ID))}" alt=""></a>` : ''}
+        <div>${rowButtons('心情', j.ID)}</div>
+      </div>`).join('') || '<div class="empty note-empty">還沒有心情小語</div>'}
+      <button class="add-btn" data-add="心情" data-date="${date}">＋ 寫心情／加照片</button>
+    </div>`;
+  }).join('');
+}
+
 function renderEvents() {
   const list = rows('祭典');
   $('#tab-events').innerHTML = `<div class="card">${list.map(e => `
@@ -765,7 +855,7 @@ function renderChecklist() {
 
 function render() {
   renderNotice(); renderStats(); renderDays(); renderInfo(); renderTransport();
-  renderLodging(); renderBudget(); renderEvents(); renderChecklist();
+  renderLodging(); renderBudget(); renderJournal(); renderEvents(); renderChecklist();
   renderCountdown(); labelTables();
 }
 
@@ -794,7 +884,8 @@ let editing = null;   // { table, row }
 
 function openEditor(table, row, defaults = {}) {
   editing = { table, row };
-  $('#editTitle').textContent = (row ? '修改' : '新增') + '：' + (table === '預算' ? '結算項目' : table);
+  pickedPhoto = null;
+  $('#editTitle').textContent = (row ? '修改' : '新增') + '：' + ({ 預算: '結算項目', 心情: '心情小語' }[table] || table);
   $('#editFields').innerHTML = SCHEMA[table].map(f => {
     const v = row ? (row[f.key] ?? '') : (defaults[f.key] ?? f.def ?? '');
     const req = f.required ? 'required' : '';
@@ -807,6 +898,14 @@ function openEditor(table, row, defaults = {}) {
       input = `<textarea ${name} ${req}>${esc(v)}</textarea>`;
     } else if (f.type === 'checkbox') {
       return `<label class="checkbox"><input type="checkbox" ${name} ${isTrue(v) ? 'checked' : ''}> ${esc(f.key)}</label>`;
+    } else if (f.type === 'photo') {
+      return `<div class="wide photo-field"><div class="photo-label">${esc(f.label || f.key)}</div>
+        <input type="hidden" ${name} value="${esc(v)}">
+        <div class="photo-preview">${v ? `<img src="${esc(photoSrc(v))}" alt="">` : ''}</div>
+        <div class="photo-actions">
+          <label class="ghost pick">🖼️ 選照片<input type="file" accept="image/*" data-photo-pick hidden></label>
+          <button type="button" class="ghost" data-photo-clear ${v ? '' : 'hidden'}>移除照片</button>
+        </div></div>`;
     } else {
       const id = 'dl-' + table + '-' + f.key;
       const list = f.list ? `list="${esc(id)}"` : '';
@@ -827,12 +926,15 @@ $('#editForm').addEventListener('submit', async e => {
   SCHEMA[table].forEach(f => {
     const el = e.target.elements[f.key];
     if (f.type === 'checkbox') out[f.key] = el.checked;
+    else if (f.type === 'photo') out[f.key] = el.value;
     else if (f.type === 'number') out[f.key] = el.value === '' ? '' : Number(el.value);
     else out[f.key] = el.value.trim();
   });
   const btn = e.target.querySelector('[type=submit]');
   btn.disabled = true;
   try {
+    if (table === '心情' && !String(out.文字 ?? '').trim() && !out.照片ID && !pickedPhoto) throw new Error('請寫一點文字或選一張照片');
+    if (pickedPhoto) { toast('照片上傳中…'); out.照片ID = await uploadPhoto(pickedPhoto); }
     await saveRow(table, out);
     $('#editDialog').close();
     toast(cloud() ? '已儲存到試算表' : '已儲存（本機）');
@@ -845,9 +947,9 @@ $('#editForm').addEventListener('submit', async e => {
 $('#editCancel').addEventListener('click', () => $('#editDialog').close());
 
 /* ================= Clicks ================= */
-const TAB_NAMES = ['overview', 'info', 'transport', 'lodging', 'budget', 'events', 'checklist'];
+const TAB_NAMES = ['overview', 'info', 'transport', 'lodging', 'budget', 'journal', 'events', 'checklist'];
 const TAB_TITLES = { overview: '全行程', info: '總覽', transport: '交通', lodging: '住宿',
-  budget: '每日結算', events: '季節與祭典', checklist: '清單' };
+  budget: '每日結算', journal: '心情小語', events: '季節與祭典', checklist: '清單' };
 function showTab(name) {
   $('#pageTitle').textContent = TAB_TITLES[name] || '';
   $('#pageTitle').classList.toggle('hide', name === 'overview');
@@ -872,7 +974,7 @@ document.addEventListener('click', async e => {
     if (row) openEditor(d.edit, row);
   } else if (d.del) {
     const row = rows(d.del).find(r => String(r.ID) === d.id);
-    const label = row ? (row.項目 || row.票券名稱 || row.店名 || row.標題 || row.區間 || row.地點 || row.活動 || row.事項 || '') : '';
+    const label = row ? (row.項目 || row.文字 || row.票券名稱 || row.店名 || row.標題 || row.區間 || row.地點 || row.活動 || row.事項 || '') : '';
     if (!confirm(`刪除這筆「${d.del}」資料？\n${label}`)) return;
     try { await deleteRow(d.del, d.id); toast('已刪除'); } catch (err) { toast('刪除失敗：' + err.message, true); }
   } else if (d.toggle) {
@@ -1024,6 +1126,8 @@ $('#btnExcel').addEventListener('click', async () => {
   wsB['!cols'] = [12, 30, 12, 12, 12, 50].map(w => ({ wch: w }));
   add(wsB, '每日結算');
 
+  add(sheetFrom(sortByDate(rows('心情'), '日期').map(j => ({ 日期: j.日期, 時間: j.時間, 文字: j.文字,
+    照片: j.照片ID && !String(j.照片ID).startsWith('data:') ? photoFull(j.照片ID) : (j.照片ID ? '（本機照片）' : '') })), [11, 7, 60, 50]), '心情小語');
   add(sheetFrom(rows('清單').map(c => ({ 時機: c.時機, 事項: c.事項, 完成: isTrue(c.完成) ? '✓' : '', 備註: c.備註 })), [14, 60, 6, 36]), '出發前清單');
   add(sheetFrom(pick('待查'), [50, 12, 60, 40]), '查詢連結');
 
@@ -1032,6 +1136,12 @@ $('#btnExcel').addEventListener('click', async () => {
 });
 
 /* ================= Start ================= */
+let scrolled = false;
+addEventListener('scroll', () => {
+  const y = window.scrollY;
+  if (!scrolled && y > 90) { scrolled = true; document.body.classList.add('scrolled'); }
+  else if (scrolled && y < 10) { scrolled = false; document.body.classList.remove('scrolled'); }
+}, { passive: true });
 const startTab = location.hash.slice(1);
 showTab(TAB_NAMES.includes(startTab) ? startTab : 'overview');
 loadData();
