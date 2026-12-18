@@ -142,6 +142,16 @@
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   tfoot td { font-weight: 800; border-bottom: none; color: var(--navy); }
   td.over { color: var(--red); }
+  .settle-total { font-size: 32px; font-weight: 800; color: var(--navy); display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .settle-total span { font-size: 15px; color: var(--muted); font-weight: 600; }
+  .day-bars { margin-top: 12px; display: grid; gap: 6px; }
+  .day-bar { display: grid; grid-template-columns: 9.5em 1fr auto; gap: 10px; align-items: center; text-decoration: none; color: var(--text); font-size: 14px; }
+  .day-bar .bar { height: 8px; background: #efe9de; border-radius: 99px; overflow: hidden; }
+  .day-bar .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--sky), var(--accent)); border-radius: 99px; }
+  .day-bar b { font-variant-numeric: tabular-nums; }
+  button.day-bar { background: none; border: none; padding: 2px 0; width: 100%; text-align: left; cursor: pointer; }
+  #tab-budget .card { scroll-margin-top: 70px; }
+  button.cost { font-size: 13px; }
   .link-btn { background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; font-weight: 700; }
   .kv { display: grid; grid-template-columns: 130px 1fr auto; gap: 4px 14px; }
   .kv > div { padding: 10px 0; border-top: 1px solid var(--line); }
@@ -280,9 +290,7 @@
   <button data-tab="overview" class="active"><span class="ic">🗓️</span><span>行程</span></button>
   <button data-tab="info"><span class="ic">🧭</span><span>總覽</span></button>
   <button data-tab="transport"><span class="ic">🚄</span><span>交通</span></button>
-  <button data-tab="tickets"><span class="ic">🎫</span><span>票券</span></button>
   <button data-tab="lodging"><span class="ic">🏨</span><span>住宿</span></button>
-  <button data-tab="food"><span class="ic">🍜</span><span>餐飲</span></button>
   <button data-tab="budget"><span class="ic">💰</span><span>結算</span></button>
   <button data-tab="events"><span class="ic">🎐</span><span>祭典</span></button>
   <button data-tab="checklist"><span class="ic">✅</span><span>清單</span></button>
@@ -297,9 +305,7 @@
   </section>
   <section id="tab-info" hidden></section>
   <section id="tab-transport" hidden></section>
-  <section id="tab-tickets" hidden></section>
   <section id="tab-lodging" hidden></section>
-  <section id="tab-food" hidden></section>
   <section id="tab-budget" hidden></section>
   <section id="tab-events" hidden></section>
   <section id="tab-checklist" hidden></section>
@@ -384,8 +390,6 @@ const SCHEMA = {
     { key: '所需時間', type: 'text' },
     { key: '票價(円)', type: 'text', placeholder: '例：單程 2,800／待查' },
     { key: '預約', type: 'text' },
-    { key: '金額(円)', type: 'number', placeholder: '算進結算的金額（全員合計）' },
-    { key: '台灣付(TWD)', type: 'number', placeholder: '機票等在台灣付的' },
     { key: '資料來源', type: 'url', wide: true },
   ],
   票券: [
@@ -431,6 +435,7 @@ const SCHEMA = {
     { key: '資料來源', type: 'url', wide: true },
   ],
   預算: [
+    { key: '日期', type: 'date', placeholder: '留空＝全程／出發前' },
     { key: '項目', type: 'text', required: true, wide: true },
     { key: '日本付(円)', type: 'number' },
     { key: '台灣付(TWD)', type: 'number' },
@@ -567,23 +572,10 @@ const rowButtons = (table, id) => `
 const addButton = (table, label, extra = '') => `<button class="add-btn edit-only" data-add="${esc(table)}" ${extra}>＋ ${esc(label)}</button>`;
 const budgetTotal = () => rows('預算').reduce((s, b) => s + num(b['日本付(円)']) * rate() + num(b['台灣付(TWD)']), 0);
 const people = () => { const r = rows('總覽').find(r => String(r.項目).trim() === '人數'); return Math.max(0, Math.round(num(r?.內容))); };
-const MEALS = ['早餐', '午餐', '點心', '晚餐'];
-const mealRank = m => { const i = MEALS.indexOf(m); return i < 0 ? 9 : i; };
-const qty = t => (String(t.數量 ?? '').trim() === '' ? 1 : num(t.數量));
-const ticketYen = t => qty(t) * num(t['單價(円)']);
-// 花費結算：從各分頁的明細自動加總。每一類 = { 日圓, 台幣 }
-function costLines() {
-  const sum = (list, f) => list.reduce((s, r) => s + f(r), 0);
-  const plan = rows('行程');
-  return [
-    { name: '住宿', tab: 'lodging', yen: 0, twd: sum(rows('住宿'), h => num(h['費用(TWD)'])), n: rows('住宿').length },
-    { name: '交通', tab: 'transport', yen: sum(rows('交通'), r => num(r['金額(円)'])), twd: sum(rows('交通'), r => num(r['台灣付(TWD)'])), n: rows('交通').length },
-    { name: '票券', tab: 'tickets', yen: sum(rows('票券'), ticketYen), twd: sum(rows('票券'), t => num(t['台灣付(TWD)'])), n: rows('票券').length },
-    { name: '餐飲', tab: 'food', yen: sum(rows('餐飲'), f => num(f['費用(円)'])), twd: 0, n: rows('餐飲').length },
-    { name: '行程表上的其他費用', tab: 'overview', yen: sum(plan, r => num(r['費用(円)'])), twd: 0, n: plan.filter(r => num(r['費用(円)'])).length },
-  ];
-}
-const costTotal = () => costLines().reduce((s, c) => s + c.yen * rate() + c.twd, 0);
+// 每日結算：預算表每一列 = 一筆花費，依「日期」分天；日期空白的算「全程／出發前」
+const rowTwd = b => num(b['日本付(円)']) * rate() + num(b['台灣付(TWD)']);
+const dayBudget = date => rows('預算').filter(b => (ISO.test(b.日期) ? b.日期 : '') === date);
+const daySum = date => dayBudget(date).reduce((s, b) => s + rowTwd(b), 0);
 
 /* ================= Tabs ================= */
 function renderNotice() {
@@ -594,11 +586,10 @@ function renderNotice() {
 
 function renderStats() {
   const n = people();
-  const pending = [...rows('行程'), ...rows('住宿'), ...rows('票券'), ...rows('餐飲')].filter(r => r.預訂狀態 === '待預訂' || r.預訂狀態 === '待確認').length;
+  const pending = [...rows('行程'), ...rows('住宿')].filter(r => r.預訂狀態 === '待預訂' || r.預訂狀態 === '待確認').length;
   const todo = rows('清單').filter(c => !isTrue(c.完成)).length;
   $('#stats').innerHTML = `
-    <div class="stat"><div class="label">花費結算</div><div class="value">${twd(costTotal())}</div>${n > 1 ? `<div class="hint">每人 ${twd(costTotal() / n)}</div>` : ''}</div>
-    <div class="stat"><div class="label">預算合計</div><div class="value">${twd(budgetTotal())}</div></div>
+    <div class="stat"><div class="label">花費結算</div><div class="value">${twd(budgetTotal())}</div>${n > 1 ? `<div class="hint">每人 ${twd(budgetTotal() / n)}</div>` : ''}</div>
     <div class="stat"><div class="label">待預訂／待確認</div><div class="value ${pending ? 'warn' : ''}">${pending} 項</div></div>
     <div class="stat"><div class="label">清單未完成</div><div class="value ${todo ? 'warn' : ''}">${todo} 項</div></div>`;
 }
@@ -608,17 +599,12 @@ function renderDays() {
     const items = sortByTime(rows('行程').filter(r => r.日期 === date));
     const day = rows('每日').find(d => d.日期 === date);
     const hotel = lodgingOn(date);
-    const meals = rows('餐飲').filter(f => f.日期 === date).sort((a, b) => mealRank(a.餐別) - mealRank(b.餐別));
-    const tix = rows('票券').filter(t => t.日期 === date);
-    const cost = items.reduce((s, r) => s + num(r['費用(円)']), 0)
-      + meals.reduce((s, f) => s + num(f['費用(円)']), 0) + tix.reduce((s, t) => s + ticketYen(t), 0);
+    const cost = daySum(date);
     const inTrip = date >= TRIP.start && date <= TRIP.end;
     const dayNo = inTrip ? 'Day ' + (Math.round((parseDate(date) - parseDate(TRIP.start)) / 864e5) + 1) : '行程外';
     const sum = [];
     sum.push(['住宿', hotel ? `${esc(hotel.地點)}${hotel.住宿名稱 ? ' ' + esc(hotel.住宿名稱) : ''} ${statusBadge(hotel.預訂狀態)}` : (date < TRIP.end ? '<span class="muted">未填</span>' : '—')]);
     if (day?.要先訂的票) sum.push(['要先訂', esc(day.要先訂的票)]);
-    if (tix.length) sum.push(['票券', tix.map(t => `${esc(t.票券名稱)} ${statusBadge(t.預訂狀態)}`).join('、')]);
-    if (meals.length) sum.push(['餐飲', meals.map(f => `${f.餐別 ? esc(f.餐別) + '：' : ''}${esc(f.店名)} ${statusBadge(f.預訂狀態)}`).join('、')]);
     if (day?.['預算(円)']) sum.push(['預算', esc(day['預算(円)']) + ' 円']);
     if (day?.備註) sum.push(['備註', esc(day.備註)]);
     return `<div class="card">
@@ -626,7 +612,7 @@ function renderDays() {
         <span class="dayno">${dayNo}</span>
         <h2>${fmtDay(date)}</h2>
         ${day?.標題 ? `<span class="title">${esc(day.標題)}</span>` : ''}
-        ${cost ? `<span class="cost">已列費用 ${yen(cost)}</span>` : ''}
+        ${cost ? `<button class="cost link-btn" data-tab="budget">當日花費 ${twd(cost)}</button>` : ''}
       </div>
       <dl class="daysum">${sum.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}
         <div class="act">${day ? rowButtons('每日', day.ID) : addButton('每日', '新增當日摘要', `data-date="${date}"`)}</div>
@@ -662,50 +648,17 @@ function renderInfo() {
 function renderTransport() {
   const list = rows('交通');
   $('#tab-transport').innerHTML = `<div class="card"><div class="table-wrap"><table>
-    <thead><tr><th>日期</th><th>區間</th><th>交通工具</th><th>所需時間</th><th>票價說明</th><th class="num">金額</th><th>預約</th><th></th><th></th></tr></thead>
+    <thead><tr><th>日期</th><th>區間</th><th>交通工具</th><th>所需時間</th><th>票價說明</th><th>預約</th><th></th><th></th></tr></thead>
     <tbody>${list.map(r => `<tr>
       <td>${fmtDay(r.日期)}</td><td>${esc(r.區間)}</td><td>${esc(r.交通工具)}</td><td>${esc(r.所需時間)}</td>
       <td>${esc(r['票價(円)'])}</td>
-      <td class="num">${moneyCell(num(r['金額(円)']), num(r['台灣付(TWD)']))}</td>
       <td class="small">${linkify(r.預約)}</td><td class="small">${goLink(r.資料來源)}</td><td>${rowButtons('交通', r.ID)}</td>
-    </tr>`).join('') || '<tr><td colspan="9" class="empty">沒有資料</td></tr>'}</tbody>
-    ${list.length ? `<tfoot><tr><td colspan="5">合計</td><td class="num">${moneyCell(list.reduce((s, r) => s + num(r['金額(円)']), 0), list.reduce((s, r) => s + num(r['台灣付(TWD)']), 0), true)}</td><td colspan="3"></td></tr></tfoot>` : ''}
+    </tr>`).join('') || '<tr><td colspan="8" class="empty">沒有資料</td></tr>'}</tbody>
     </table></div>
     ${addButton('交通', '新增交通')}
-    <p class="hint">票價、時刻按「🔗 查詢」看最新資料。「票價說明」可以寫文字（例：單程 2,800／待查）；「金額」才會算進花費結算。用周遊券的段落金額留空，券錢記在「票券」。</p></div>`;
+    <p class="hint">票價、時刻按「🔗 查詢」看最新資料。要算進花費的車資，記在「結算」頁那一天。</p></div>`;
 }
 
-const moneyCell = (y, t, showZero) => [y || (showZero && !t) ? yen(y) : '', t ? twd(t) : ''].filter(Boolean).join('<br>');
-
-function renderTickets() {
-  const list = sortByDate(rows('票券'), '日期');
-  $('#tab-tickets').innerHTML = `<div class="card"><div class="table-wrap"><table>
-    <thead><tr><th>日期</th><th>類型</th><th>票券</th><th class="num">數量</th><th class="num">單價</th><th class="num">小計</th><th>預訂</th><th>確認編號</th><th>備註</th><th></th></tr></thead>
-    <tbody>${list.map(t => `<tr>
-      <td>${fmtDay(t.日期)}</td><td>${esc(t.類型)}</td><td>${esc(t.票券名稱)} ${link(t.連結, '連結')}</td>
-      <td class="num">${qty(t)}</td><td class="num">${num(t['單價(円)']) ? yen(num(t['單價(円)'])) : ''}</td>
-      <td class="num">${moneyCell(ticketYen(t), num(t['台灣付(TWD)']))}</td>
-      <td>${statusBadge(t.預訂狀態)}</td><td>${esc(t.確認編號)}</td><td class="small">${esc(t.備註)}</td><td>${rowButtons('票券', t.ID)}</td>
-    </tr>`).join('') || '<tr><td colspan="10" class="empty">沒有資料</td></tr>'}</tbody>
-    ${list.length ? `<tfoot><tr><td colspan="5">合計</td><td class="num">${moneyCell(list.reduce((s, t) => s + ticketYen(t), 0), list.reduce((s, t) => s + num(t['台灣付(TWD)']), 0), true)}</td><td colspan="4"></td></tr></tfoot>` : ''}
-    </table></div>${addButton('票券', '新增票券')}
-    <p class="hint">小計 ＝ 數量 × 單價（円）＋ 台灣付（TWD）。周遊券、門票、體驗活動都記在這裡。</p></div>`;
-}
-
-function renderFood() {
-  const list = sortByDate(rows('餐飲'), '日期').map((f, i) => ({ f, i }))
-    .sort((a, b) => String(a.f.日期).localeCompare(String(b.f.日期)) || mealRank(a.f.餐別) - mealRank(b.f.餐別) || a.i - b.i).map(x => x.f);
-  const total = list.reduce((s, f) => s + num(f['費用(円)']), 0);
-  $('#tab-food').innerHTML = `<div class="card"><div class="table-wrap"><table>
-    <thead><tr><th>日期</th><th>餐別</th><th>店名</th><th>地點</th><th>推薦餐點</th><th class="num">費用</th><th>預訂</th><th>備註</th><th></th></tr></thead>
-    <tbody>${list.map(f => `<tr>
-      <td>${fmtDay(f.日期)}</td><td>${esc(f.餐別)}</td><td>${esc(f.店名)} ${link(f.連結, '連結')}</td><td>${esc(f.地點)}</td>
-      <td class="small">${esc(f.推薦餐點)}</td><td class="num">${num(f['費用(円)']) ? yen(num(f['費用(円)'])) : ''}</td>
-      <td>${statusBadge(f.預訂狀態)}</td><td class="small">${esc(f.備註)}</td><td>${rowButtons('餐飲', f.ID)}</td>
-    </tr>`).join('') || '<tr><td colspan="9" class="empty">沒有資料</td></tr>'}</tbody>
-    ${list.length ? `<tfoot><tr><td colspan="5">合計</td><td class="num">${yen(total)}</td><td colspan="3"></td></tr></tfoot>` : ''}
-    </table></div>${addButton('餐飲', '新增餐廳')}</div>`;
-}
 
 function renderLodging() {
   const list = sortByDate(rows('住宿'), '入住日');
@@ -726,30 +679,34 @@ function renderLodging() {
 }
 
 function renderBudget() {
-  const r = rate(), list = rows('預算'), lines = costLines(), n = people();
-  const actual = costTotal(), planned = budgetTotal();
-  const settle = `<div class="card"><h2>花費結算</h2><div class="table-wrap"><table>
-    <thead><tr><th>類別</th><th class="num">筆數</th><th class="num">日圓</th><th class="num">台灣付</th><th class="num">合計（台幣）</th></tr></thead>
-    <tbody>${lines.map(c => `<tr><td><button class="link-btn" data-tab="${c.tab}">${esc(c.name)}</button></td><td class="num">${c.n}</td>
-      <td class="num">${c.yen ? yen(c.yen) : ''}</td><td class="num">${c.twd ? twd(c.twd) : ''}</td><td class="num">${twd(c.yen * r + c.twd)}</td></tr>`).join('')}</tbody>
-    <tfoot><tr><td>總計</td><td></td><td class="num">${yen(lines.reduce((s, c) => s + c.yen, 0))}</td><td class="num">${twd(lines.reduce((s, c) => s + c.twd, 0))}</td><td class="num">${twd(actual)}</td></tr>
-      ${n > 1 ? `<tr><td>每人（${n} 人）</td><td colspan="3"></td><td class="num">${twd(actual / n)}</td></tr>` : ''}
-      ${planned ? `<tr><td>和預算比</td><td colspan="3" class="small muted">預算 ${twd(planned)}</td><td class="num ${actual > planned ? 'over' : ''}">${actual > planned ? '超出 ' : '剩 '}${twd(Math.abs(planned - actual))}</td></tr>` : ''}
-    </tfoot></table></div>
-    <p class="hint">自動加總住宿、交通、票券、餐飲各頁的金額，加上全行程裡每個項目的「費用」。同一筆錢只填一個地方，免得重複算。
-      匯率 1 円 ＝ ${r} 台幣、人數 ${n || '未填'}（都在「總覽」頁改：項目填「匯率」「人數」）。</p></div>`;
+  const r = rate(), n = people(), list = rows('預算');
+  const groups = ['', ...tripDates()];
+  const total = budgetTotal();
   const sumYen = list.reduce((s, b) => s + num(b['日本付(円)']), 0);
   const sumTwd = list.reduce((s, b) => s + num(b['台灣付(TWD)']), 0);
-  $('#tab-budget').innerHTML = settle + `<div class="card"><h2>預算</h2><div class="table-wrap"><table>
-    <thead><tr><th>項目</th><th class="num">日本付</th><th class="num">台灣付</th><th class="num">合計（台幣）</th><th>說明</th><th></th></tr></thead>
-    <tbody>${list.map(b => {
-      const y = num(b['日本付(円)']), t = num(b['台灣付(TWD)']);
-      return `<tr><td>${esc(b.項目)}</td><td class="num">${y ? yen(y) : ''}</td><td class="num">${t ? twd(t) : ''}</td>
-        <td class="num">${y || t ? twd(y * r + t) : '<span class="muted">未填</span>'}</td><td class="small">${esc(b.說明)}</td><td>${rowButtons('預算', b.ID)}</td></tr>`;
-    }).join('') || '<tr><td colspan="6" class="empty">沒有資料</td></tr>'}</tbody>
-    <tfoot><tr><td>總計</td><td class="num">${yen(sumYen)}</td><td class="num">${twd(sumTwd)}</td><td class="num">${twd(sumYen * r + sumTwd)}</td><td colspan="2" class="small muted">不含購物</td></tr></tfoot>
-    </table></div>${addButton('預算', '新增預算項目')}
-    <p class="hint">這是出發前抓的預算，自己填；上面的結算是從明細算出來的。</p></div>`;
+  const maxDay = Math.max(1, ...groups.map(daySum));
+  const label = d => d ? `${d >= TRIP.start && d <= TRIP.end ? 'Day ' + (Math.round((parseDate(d) - parseDate(TRIP.start)) / 864e5) + 1) + '・' : ''}${fmtDay(d)}` : '全程／出發前';
+  const summary = `<div class="card"><h2>總計</h2>
+    <div class="settle-total">${twd(total)}${n > 1 ? `<span>每人 ${twd(total / n)}（${n} 人）</span>` : ''}</div>
+    <div class="small muted">日本付 ${yen(sumYen)}（× 匯率 ${r}）＋ 台灣付 ${twd(sumTwd)}</div>
+    <div class="day-bars">${groups.map(d => { const v = daySum(d); return `
+      <button type="button" class="day-bar" data-jump="bd-${d || 'all'}"><span>${label(d)}</span><span class="bar"><i style="width:${Math.round(v / maxDay * 100)}%"></i></span><b>${twd(v)}</b></button>`; }).join('')}</div>
+    <p class="hint">金額 ＝ 日本付 × 匯率 ＋ 台灣付。匯率和人數在「總覽」頁改（項目填「匯率」「人數」）。</p></div>`;
+  const dayCards = groups.map(d => {
+    const items = dayBudget(d);
+    const y = items.reduce((s, b) => s + num(b['日本付(円)']), 0), t = items.reduce((s, b) => s + num(b['台灣付(TWD)']), 0);
+    return `<div class="card" id="bd-${d || 'all'}"><div class="day-head"><h2>${label(d)}</h2><span class="cost">${twd(y * r + t)}</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>項目</th><th class="num">金額</th><th class="num">日本付</th><th class="num">台灣付</th><th>說明</th><th></th></tr></thead>
+      <tbody>${items.map(b => { const by = num(b['日本付(円)']), bt = num(b['台灣付(TWD)']); return `<tr>
+        <td>${esc(b.項目)}</td><td class="num"><b>${by || bt ? twd(rowTwd(b)) : '<span class="muted">未填</span>'}</b></td>
+        <td class="num">${by ? yen(by) : ''}</td><td class="num">${bt ? twd(bt) : ''}</td>
+        <td class="small">${linkify(b.說明)}</td><td>${rowButtons('預算', b.ID)}</td></tr>`; }).join('')
+        || '<tr><td colspan="6" class="empty">還沒有項目</td></tr>'}</tbody>
+      ${items.length ? `<tfoot><tr><td>小計</td><td class="num">${twd(y * r + t)}</td><td class="num">${y ? yen(y) : ''}</td><td class="num">${t ? twd(t) : ''}</td><td colspan="2"></td></tr></tfoot>` : ''}
+    </table></div>${addButton('預算', '新增項目', d ? `data-date="${d}"` : '')}</div>`;
+  }).join('');
+  $('#tab-budget').innerHTML = summary + dayCards;
 }
 
 function renderEvents() {
@@ -788,8 +745,8 @@ function renderChecklist() {
 }
 
 function render() {
-  renderNotice(); renderStats(); renderDays(); renderInfo(); renderTransport(); renderTickets();
-  renderLodging(); renderFood(); renderBudget(); renderEvents(); renderChecklist();
+  renderNotice(); renderStats(); renderDays(); renderInfo(); renderTransport();
+  renderLodging(); renderBudget(); renderEvents(); renderChecklist();
   renderCountdown(); labelTables();
 }
 
@@ -818,7 +775,7 @@ let editing = null;   // { table, row }
 
 function openEditor(table, row, defaults = {}) {
   editing = { table, row };
-  $('#editTitle').textContent = (row ? '修改' : '新增') + '：' + table;
+  $('#editTitle').textContent = (row ? '修改' : '新增') + '：' + (table === '預算' ? '結算項目' : table);
   $('#editFields').innerHTML = SCHEMA[table].map(f => {
     const v = row ? (row[f.key] ?? '') : (defaults[f.key] ?? f.def ?? '');
     const req = f.required ? 'required' : '';
@@ -869,9 +826,9 @@ $('#editForm').addEventListener('submit', async e => {
 $('#editCancel').addEventListener('click', () => $('#editDialog').close());
 
 /* ================= Clicks ================= */
-const TAB_NAMES = ['overview', 'info', 'transport', 'tickets', 'lodging', 'food', 'budget', 'events', 'checklist'];
-const TAB_TITLES = { overview: '全行程', info: '總覽', transport: '交通', tickets: '票券', lodging: '住宿',
-  food: '餐飲', budget: '花費結算', events: '季節與祭典', checklist: '清單' };
+const TAB_NAMES = ['overview', 'info', 'transport', 'lodging', 'budget', 'events', 'checklist'];
+const TAB_TITLES = { overview: '全行程', info: '總覽', transport: '交通', lodging: '住宿',
+  budget: '每日結算', events: '季節與祭典', checklist: '清單' };
 function showTab(name) {
   $('#pageTitle').textContent = TAB_TITLES[name] || '';
   $('#pageTitle').classList.toggle('hide', name === 'overview');
@@ -904,6 +861,8 @@ document.addEventListener('click', async e => {
     if (!row) return;
     try { await saveRow('清單', { ...row, 完成: t.checked }); }
     catch (err) { t.checked = !t.checked; toast('更新失敗：' + err.message, true); }
+  } else if (d.jump) {
+    document.getElementById(d.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } else if (d.tab) {
     showTab(d.tab);
   }
@@ -978,15 +937,6 @@ $('#btnExcel').addEventListener('click', async () => {
   add(sheetFrom(hourly, [11, 5, 8, 6, 30, 24, 26, 9, 9, 50, 24]), '逐時行程');
 
   add(sheetFrom(pick('交通'), [11, 28, 22, 16, 18, 30, 10, 10, 40]), '交通');
-  add(sheetFrom(sortByDate(rows('票券'), '日期').map(t => ({
-    日期: t.日期, 類型: t.類型, 票券名稱: t.票券名稱, 數量: qty(t), '單價(円)': blank(t['單價(円)']), '小計(円)': blank(ticketYen(t)),
-    '台灣付(TWD)': blank(t['台灣付(TWD)']), 預訂狀態: t.預訂狀態, 確認編號: t.確認編號, 連結: t.連結, 備註: t.備註,
-  })), [11, 10, 30, 5, 10, 10, 10, 9, 12, 30, 36]), '票券');
-  add(sheetFrom(sortByDate(rows('餐飲'), '日期').map(f => ({
-    日期: f.日期, 餐別: f.餐別, 店名: f.店名, 地點: f.地點, 推薦餐點: f.推薦餐點, '費用(円)': blank(f['費用(円)']),
-    預訂狀態: f.預訂狀態, 連結: f.連結, 備註: f.備註,
-  })), [11, 6, 24, 16, 30, 10, 9, 30, 36]), '餐飲');
-
   const hotels = sortByDate(rows('住宿'), '入住日');
   const wsH = sheetFrom(hotels.map(h => ({
     入住日: h.入住日, 退房日: addDays(h.入住日, num(h.晚數) || 1), 晚數: num(h.晚數), 地點: h.地點, 住宿名稱: h.住宿名稱,
@@ -1000,29 +950,17 @@ $('#btnExcel').addEventListener('click', async () => {
 
   add(sheetFrom(pick('祭典'), [22, 22, 50, 50, 40]), '季節與祭典');
 
-  // 預算 with live formulas: 合計 = 日本付 × 匯率 + 台灣付
-  const budget = rows('預算'), n = budget.length, rateRow = n + 4;
-  const aoa = [['項目', '日本付(円)', '台灣付(TWD)', '合計(TWD)', '說明']];
-  budget.forEach((b, i) => aoa.push([b.項目, blank(b['日本付(円)']), blank(b['台灣付(TWD)']),
-    { f: `ROUND(B${i + 2}*$B$${rateRow},0)+C${i + 2}` }, b.說明]));
-  aoa.push(['總計', { f: `SUM(B2:B${n + 1})` }, { f: `SUM(C2:C${n + 1})` }, { f: `SUM(D2:D${n + 1})` }, '不含購物']);
+  // 每日結算 with live formulas: 金額 = 日本付 × 匯率 + 台灣付
+  const budget = sortByDate(rows('預算').map(b => ({ ...b, 日期: ISO.test(b.日期) ? b.日期 : '' })), '日期'), n = budget.length, rateRow = n + 4;
+  const aoa = [['日期', '項目', '金額(TWD)', '日本付(円)', '台灣付(TWD)', '說明']];
+  budget.forEach((b, i) => aoa.push([b.日期 || '全程／出發前', b.項目, { f: `ROUND(D${i + 2}*$C$${rateRow},0)+E${i + 2}` },
+    blank(b['日本付(円)']), blank(b['台灣付(TWD)']), b.說明]));
+  aoa.push(['', '總計', { f: `SUM(C2:C${n + 1})` }, { f: `SUM(D2:D${n + 1})` }, { f: `SUM(E2:E${n + 1})` }, '']);
   aoa.push([]);
-  aoa.push(['匯率（1 円＝台幣）', rate()]);
+  aoa.push(['', '匯率（1 円＝台幣）', rate()]);
   const wsB = XLSX.utils.aoa_to_sheet(aoa);
-  wsB['!cols'] = [22, 12, 12, 12, 60].map(w => ({ wch: w }));
-  add(wsB, '預算');
-
-  // 花費結算 with formulas
-  const lines = costLines(), m = lines.length, rRow = m + 4;
-  const aoaC = [['類別', '筆數', '日圓', '台灣付(TWD)', '合計(TWD)']];
-  lines.forEach((c, i) => aoaC.push([c.name, c.n, c.yen, c.twd, { f: `ROUND(C${i + 2}*$B$${rRow},0)+D${i + 2}` }]));
-  aoaC.push(['總計', '', { f: `SUM(C2:C${m + 1})` }, { f: `SUM(D2:D${m + 1})` }, { f: `SUM(E2:E${m + 1})` }]);
-  aoaC.push([]);
-  aoaC.push(['匯率（1 円＝台幣）', rate()]);
-  if (people() > 1) aoaC.push(['每人', people(), '', '', { f: `ROUND(E${m + 2}/B${rRow + 1},0)` }]);
-  const wsC = XLSX.utils.aoa_to_sheet(aoaC);
-  wsC['!cols'] = [22, 8, 12, 12, 12].map(w => ({ wch: w }));
-  add(wsC, '花費結算');
+  wsB['!cols'] = [12, 30, 12, 12, 12, 50].map(w => ({ wch: w }));
+  add(wsB, '每日結算');
 
   add(sheetFrom(rows('清單').map(c => ({ 時機: c.時機, 事項: c.事項, 完成: isTrue(c.完成) ? '✓' : '', 備註: c.備註 })), [14, 60, 6, 36]), '出發前清單');
   add(sheetFrom(pick('待查'), [50, 12, 60, 40]), '查詢連結');
