@@ -151,6 +151,13 @@
   .day-bar b { font-variant-numeric: tabular-nums; }
   button.day-bar { background: none; border: none; padding: 2px 0; width: 100%; text-align: left; cursor: pointer; }
   #tab-budget .card { scroll-margin-top: 70px; }
+  .drop-zone { transition: box-shadow .15s, background .15s; }
+  .drop-zone.over { box-shadow: 0 0 0 3px var(--sky); background: #f2fbfa; }
+  body.editing .drag-row { cursor: grab; }
+  .drag-row.dragging { opacity: .4; }
+  .grip { color: #b9c4c3; margin-right: 6px; font-size: 16px; }
+  .move { font-size: 13px; color: var(--muted); gap: 4px; align-items: center; margin-top: 6px; white-space: nowrap; }
+  .move select { font-size: 14px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; background: #fffdf9; max-width: 11em; }
   button.cost { font-size: 13px; }
   .link-btn { background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; font-weight: 700; }
   .kv { display: grid; grid-template-columns: 130px 1fr auto; gap: 4px 14px; }
@@ -695,14 +702,16 @@ function renderBudget() {
   const dayCards = groups.map(d => {
     const items = dayBudget(d);
     const y = items.reduce((s, b) => s + num(b['日本付(円)']), 0), t = items.reduce((s, b) => s + num(b['台灣付(TWD)']), 0);
-    return `<div class="card" id="bd-${d || 'all'}"><div class="day-head"><h2>${label(d)}</h2><span class="cost">${twd(y * r + t)}</span></div>
+    return `<div class="card drop-zone" id="bd-${d || 'all'}" data-drop="${d}"><div class="day-head"><h2>${label(d)}</h2><span class="cost">${twd(y * r + t)}</span></div>
     <div class="table-wrap"><table>
       <thead><tr><th>項目</th><th class="num">金額</th><th class="num">日本付</th><th class="num">台灣付</th><th>說明</th><th></th></tr></thead>
-      <tbody>${items.map(b => { const by = num(b['日本付(円)']), bt = num(b['台灣付(TWD)']); return `<tr>
-        <td>${esc(b.項目)}</td><td class="num"><b>${by || bt ? twd(rowTwd(b)) : '<span class="muted">未填</span>'}</b></td>
+      <tbody>${items.map(b => { const by = num(b['日本付(円)']), bt = num(b['台灣付(TWD)']); return `<tr class="drag-row" draggable="true" data-drag="${esc(b.ID)}">
+        <td><span class="grip edit-only" title="拖到別天">⠿</span>${esc(b.項目)}</td><td class="num"><b>${by || bt ? twd(rowTwd(b)) : '<span class="muted">未填</span>'}</b></td>
         <td class="num">${by ? yen(by) : ''}</td><td class="num">${bt ? twd(bt) : ''}</td>
-        <td class="small">${linkify(b.說明)}</td><td>${rowButtons('預算', b.ID)}</td></tr>`; }).join('')
-        || '<tr><td colspan="6" class="empty">還沒有項目</td></tr>'}</tbody>
+        <td class="small">${linkify(b.說明)}</td><td>${rowButtons('預算', b.ID)}
+          <label class="move edit-only">移到 <select data-move="${esc(b.ID)}">${groups.map(g =>
+            `<option value="${g}" ${g === d ? 'selected' : ''}>${g ? label(g) : '全程／出發前'}</option>`).join('')}</select></label></td></tr>`; }).join('')
+        || '<tr><td colspan="6" class="empty">還沒有項目，可以把別天的項目拖過來</td></tr>'}</tbody>
       ${items.length ? `<tfoot><tr><td>小計</td><td class="num">${twd(y * r + t)}</td><td class="num">${y ? yen(y) : ''}</td><td class="num">${t ? twd(t) : ''}</td><td colspan="2"></td></tr></tfoot>` : ''}
     </table></div>${addButton('預算', '新增項目', d ? `data-date="${d}"` : '')}</div>`;
   }).join('');
@@ -875,6 +884,48 @@ $('#btnEdit').addEventListener('click', () => {
 });
 $('#btnRefresh').addEventListener('click', loadData);
 $('#btnPrint').addEventListener('click', () => window.print());
+
+/* ================= 每日結算：把項目移到別天 ================= */
+async function moveBudget(id, date) {
+  const row = rows('預算').find(r => String(r.ID) === String(id));
+  if (!row || (ISO.test(row.日期) ? row.日期 : '') === date) return;
+  const y = window.scrollY;
+  try {
+    await saveRow('預算', { ...row, 日期: date });
+    window.scrollTo(0, y);
+    toast(`已移到 ${date ? fmtDay(date).replace(/<[^>]+>/g, '') : '全程／出發前'}`);
+  } catch (err) { toast('移動失敗：' + err.message, true); render(); }
+}
+document.addEventListener('change', e => {
+  const sel = e.target.closest('select[data-move]');
+  if (sel) moveBudget(sel.dataset.move, sel.value);
+});
+// 電腦：編輯模式下用滑鼠拖拉；手機用每列的「移到」選單
+let dragId = null;
+document.addEventListener('dragstart', e => {
+  const tr = e.target.closest?.('[data-drag]');
+  if (!tr || !document.body.classList.contains('editing')) { if (tr) e.preventDefault(); return; }
+  dragId = tr.dataset.drag; tr.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId);
+});
+document.addEventListener('dragend', e => {
+  e.target.closest?.('[data-drag]')?.classList.remove('dragging');
+  document.querySelectorAll('.drop-zone.over').forEach(z => z.classList.remove('over'));
+});
+document.addEventListener('dragover', e => {
+  const zone = dragId && e.target.closest?.('.drop-zone');
+  if (!zone) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+  document.querySelectorAll('.drop-zone.over').forEach(z => z !== zone && z.classList.remove('over'));
+  zone.classList.add('over');
+});
+document.addEventListener('drop', e => {
+  const zone = dragId && e.target.closest?.('.drop-zone');
+  if (!zone) return;
+  e.preventDefault(); zone.classList.remove('over');
+  const id = dragId; dragId = null;
+  moveBudget(id, zone.dataset.drop || '');
+});
 
 /* ================= Settings ================= */
 $('#btnSettings').addEventListener('click', () => {
