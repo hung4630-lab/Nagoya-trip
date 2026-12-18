@@ -178,6 +178,10 @@
   .note-text { white-space: pre-wrap; line-height: 1.75; }
   .note-actions { display: flex; gap: 8px; margin-top: 8px; }
   .thumb-wrap { position: relative; display: inline-block; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .photo-preview { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .photo-preview .thumb { cursor: default; }
+  .photo-count { color: var(--muted); font-size: 13px; }
   .thumb-del { position: absolute; top: 2px; right: -6px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff;
                background: rgba(34,48,58,.85); color: #fff; font-size: 13px; line-height: 1; cursor: pointer; padding: 0; }
   .thumb-del:hover { background: var(--red); }
@@ -345,7 +349,7 @@
   <button data-tab="transport"><span class="ic">🚄</span><span>交通</span></button>
   <button data-tab="lodging"><span class="ic">🏨</span><span>住宿</span></button>
   <button data-tab="budget"><span class="ic">💰</span><span>結算</span></button>
-  <button data-tab="journal"><span class="ic">📝</span><span>心情</span></button>
+  <button data-tab="journal"><span class="ic">📝</span><span>心情小語</span></button>
   <button data-tab="events"><span class="ic">🎐</span><span>祭典</span></button>
   <button data-tab="checklist"><span class="ic">✅</span><span>清單</span></button>
 </div></nav>
@@ -771,7 +775,9 @@ function renderBudget() {
 
 // 照片：從照片庫選的照片縮成小圖，直接存在這台裝置
 const photoSrc = v => String(v);
-let pickedPhoto = null;
+// 一則心情可以有多張照片：「照片ID」格裡每張照片一行（data URL 本身沒有換行）
+const photosOf = v => String(v ?? '').split('\n').filter(x => x.startsWith('data:image/'));
+let editPhotos = [];   // 編輯視窗裡的照片：{ src } 已存的、{ file, url } 新選的
 
 async function shrinkImage(file, max, quality) {
   let bmp;
@@ -784,40 +790,49 @@ async function shrinkImage(file, max, quality) {
 }
 
 // 試算表一格最多 5 萬字，小圖控制在 4.5 萬字以內
-async function uploadPhoto(file) {
+async function uploadPhoto(file, limit = 45000) {
   let max = 640, q = 0.72, out = await shrinkImage(file, max, q);
-  while (out.length > 45000 && max > 160) {
+  while (out.length > limit && max > 160) {
     if (q > 0.45) q -= 0.1; else max = Math.round(max * 0.8);
     out = await shrinkImage(file, max, q);
   }
   return out;
 }
 
-document.addEventListener('change', async e => {
+function renderEditPhotos() {
+  const box = document.querySelector('#editFields .photo-preview');
+  if (!box) return;
+  box.innerHTML = editPhotos.map((p, i) => `<span class="thumb-wrap"><span class="thumb"><img src="${esc(p.src || p.url)}" alt=""></span>
+    <button type="button" class="thumb-del" data-photo-remove="${i}" title="移除這張" aria-label="移除這張">✕</button></span>`).join('');
+  const n = document.querySelector('#editFields .photo-count');
+  if (n) n.textContent = editPhotos.length ? `共 ${editPhotos.length} 張` : '';
+}
+document.addEventListener('change', e => {
   const input = e.target.closest('input[data-photo-pick]');
-  if (!input || !input.files[0]) return;
-  pickedPhoto = input.files[0];
-  const box = input.closest('.photo-field');
-  box.querySelector('.photo-preview').innerHTML = `<img src="${URL.createObjectURL(pickedPhoto)}" alt="">`;
-  box.querySelector('[data-photo-clear]').hidden = false;
+  if (!input || !input.files.length) return;
+  for (const file of input.files) editPhotos.push({ file, url: URL.createObjectURL(file) });
+  input.value = '';
+  renderEditPhotos();
 });
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-photo-clear]');
+  const b = e.target.closest('[data-photo-remove]');
   if (!b) return;
-  const box = b.closest('.photo-field');
-  pickedPhoto = null; box.querySelector('input[type=hidden]').value = '';
-  box.querySelector('input[type=file]').value = ''; box.querySelector('.photo-preview').innerHTML = ''; b.hidden = true;
+  editPhotos.splice(Number(b.dataset.photoRemove), 1);
+  renderEditPhotos();
 });
 
 document.addEventListener('click', async e => {
   const del = e.target.closest('[data-delphoto]');
   if (del) {
     const j = rows('心情').find(r => String(r.ID) === del.dataset.delphoto);
+    const idx = Number(del.dataset.idx || 0);
     if (!j) return;
     const noText = !String(j.文字 ?? '').trim();
-    if (!confirm(noText ? '刪除這張照片？這則心情只有照片，會整則刪掉。' : '刪除這張照片？文字會留著。')) return;
+    const rest = photosOf(j.照片ID).filter((_, i) => i !== idx);
+    const gone = noText && !rest.length;
+    if (!confirm(gone ? '刪除這張照片？這則心情只剩這張照片，會整則刪掉。' : '刪除這張照片？其他照片和文字會留著。')) return;
     try {
-      if (noText) await deleteRow('心情', j.ID); else await saveRow('心情', { ...j, 照片ID: '' });
+      if (gone) await deleteRow('心情', j.ID); else await saveRow('心情', { ...j, 照片ID: rest.join('\n') });
       toast('照片已刪除');
     } catch (err) { toast('刪除失敗：' + err.message, true); }
     return;
@@ -825,7 +840,8 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('[data-zoom]');
   if (t) {
     const j = rows('心情').find(r => String(r.ID) === t.dataset.zoom);
-    if (j) { $('#zoomDialog img').src = j.照片ID; $('#zoomDialog').showModal(); }
+    const src = j && photosOf(j.照片ID)[Number(t.dataset.idx || 0)];
+    if (src) { $('#zoomDialog img').src = src; $('#zoomDialog').showModal(); }
   } else if (e.target.closest('#zoomDialog')) $('#zoomDialog').close();
 });
 
@@ -841,9 +857,9 @@ function renderJournal() {
       ${notes.map(j => `<div class="note">
         ${j.時間 ? `<div class="note-time">${esc(j.時間)}</div>` : ''}
         ${String(j.文字 ?? '').trim() ? `<div class="note-text">${linkify(j.文字)}</div>` : ''}
-        ${String(j.照片ID ?? '').startsWith('data:image/') ? `<span class="thumb-wrap"><button type="button" class="thumb" data-zoom="${esc(j.ID)}" title="點開看大圖"><img src="${esc(j.照片ID)}" alt=""></button><button type="button" class="thumb-del" data-delphoto="${esc(j.ID)}" title="刪除照片" aria-label="刪除照片">✕</button></span>` : ''}
+        ${photosOf(j.照片ID).length ? `<div class="thumbs">${photosOf(j.照片ID).map((src, i) => `<span class="thumb-wrap"><button type="button" class="thumb" data-zoom="${esc(j.ID)}" data-idx="${i}" title="點開看大圖"><img src="${esc(src)}" alt=""></button><button type="button" class="thumb-del" data-delphoto="${esc(j.ID)}" data-idx="${i}" title="刪除這張照片" aria-label="刪除這張照片">✕</button></span>`).join('')}</div>` : ''}
         <div class="note-actions">
-          <button type="button" class="icon-btn" data-edit="心情" data-id="${esc(j.ID)}">✏️ 修改文字</button>
+          <button type="button" class="icon-btn" data-edit="心情" data-id="${esc(j.ID)}">✏️ 修改</button>
           <button type="button" class="icon-btn del" data-del="心情" data-id="${esc(j.ID)}">🗑️ 刪除這則</button>
         </div>
       </div>`).join('') || '<div class="empty note-empty">還沒有心情小語</div>'}
@@ -918,7 +934,7 @@ let editing = null;   // { table, row }
 
 function openEditor(table, row, defaults = {}) {
   editing = { table, row };
-  pickedPhoto = null;
+  editPhotos = [];
   $('#editTitle').textContent = (row ? '修改' : '新增') + '：' + ({ 預算: '結算項目', 心情: '心情小語' }[table] || table);
   $('#editFields').innerHTML = SCHEMA[table].map(f => {
     const v = row ? (row[f.key] ?? '') : (defaults[f.key] ?? f.def ?? '');
@@ -934,11 +950,10 @@ function openEditor(table, row, defaults = {}) {
       return `<label class="checkbox"><input type="checkbox" ${name} ${isTrue(v) ? 'checked' : ''}> ${esc(f.key)}</label>`;
     } else if (f.type === 'photo') {
       return `<div class="wide photo-field"><div class="photo-label">${esc(f.label || f.key)}</div>
-        <input type="hidden" ${name} value="${esc(v)}">
-        <div class="photo-preview">${v ? `<img src="${esc(photoSrc(v))}" alt="">` : ''}</div>
+        <div class="photo-preview"></div>
         <div class="photo-actions">
-          <label class="ghost pick">🖼️ 選照片<input type="file" accept="image/*" data-photo-pick hidden></label>
-          <button type="button" class="ghost" data-photo-clear ${v ? '' : 'hidden'}>移除照片</button>
+          <label class="ghost pick">🖼️ 選照片（可多張）<input type="file" accept="image/*" multiple data-photo-pick hidden></label>
+          <span class="photo-count"></span>
         </div></div>`;
     } else {
       const id = 'dl-' + table + '-' + f.key;
@@ -949,6 +964,7 @@ function openEditor(table, row, defaults = {}) {
     }
     return `<label class="${f.wide ? 'wide' : ''}">${esc(f.key)}${f.required ? ' *' : ''}${input}</label>`;
   }).join('');
+  if (table === '心情') { editPhotos = photosOf(row?.照片ID).map(src => ({ src })); renderEditPhotos(); }
   $('#editDialog').showModal();
   $('#editFields').querySelector('input:not([type=checkbox]), textarea, select')?.focus();
 }
@@ -960,15 +976,24 @@ $('#editForm').addEventListener('submit', async e => {
   SCHEMA[table].forEach(f => {
     const el = e.target.elements[f.key];
     if (f.type === 'checkbox') out[f.key] = el.checked;
-    else if (f.type === 'photo') out[f.key] = el.value;
+    else if (f.type === 'photo') { /* 照片在下面處理 */ }
     else if (f.type === 'number') out[f.key] = el.value === '' ? '' : Number(el.value);
     else out[f.key] = el.value.trim();
   });
   const btn = e.target.querySelector('[type=submit]');
   btn.disabled = true;
   try {
-    if (table === '心情' && !String(out.文字 ?? '').trim() && !out.照片ID && !pickedPhoto) throw new Error('請寫一點文字或選一張照片');
-    if (pickedPhoto) out.照片ID = await uploadPhoto(pickedPhoto);
+    if (table === '心情') {
+      if (!String(out.文字 ?? '').trim() && !editPhotos.length) throw new Error('請寫一點文字或選照片');
+      // 連試算表時一格最多 5 萬字，所有照片一起分；單機版每張都可到 4.5 萬字
+      const kept = editPhotos.filter(p => p.src).reduce((n, p) => n + p.src.length + 1, 0);
+      const fresh = editPhotos.filter(p => p.file).length;
+      const each = cloud() ? Math.floor((45000 - kept) / Math.max(1, fresh)) : 45000;
+      if (fresh && each < 6000) throw new Error('這則照片太多，試算表一格放不下，請分成兩則心情');
+      const srcs = [];
+      for (const p of editPhotos) srcs.push(p.src || await uploadPhoto(p.file, each));
+      out.照片ID = srcs.join('\n');
+    }
     await saveRow(table, out);
     $('#editDialog').close();
     toast(cloud() ? '已儲存到試算表' : '已儲存（本機）');
@@ -1181,7 +1206,7 @@ $('#btnExcel').addEventListener('click', async () => {
   add(wsB, '每日結算');
 
   add(sheetFrom(sortByDate(rows('心情'), '日期').map(j => ({ 日期: j.日期, 時間: j.時間, 文字: j.文字,
-    照片: j.照片ID ? '有（在網頁上看）' : '' })), [11, 7, 60, 16]), '心情小語');
+    照片: photosOf(j.照片ID).length ? photosOf(j.照片ID).length + ' 張（在網頁上看）' : '' })), [11, 7, 60, 16]), '心情小語');
   add(sheetFrom(rows('清單').map(c => ({ 時機: c.時機, 事項: c.事項, 完成: isTrue(c.完成) ? '✓' : '', 備註: c.備註 })), [14, 60, 6, 36]), '出發前清單');
   add(sheetFrom(pick('待查'), [50, 12, 60, 40]), '查詢連結');
 
