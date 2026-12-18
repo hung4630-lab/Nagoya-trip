@@ -1,0 +1,17 @@
+{
+  "name": "岡山・讚岐 古城攝影之旅",
+  "short_name": "岡山手帳",
+  "description": "2027/11 岡山・備中・倉敷・讚岐丸龜 15 天行程、拍攝計畫與花費結算，資料可存在 Google 試算表",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8f1ea",
+  "theme_color": "#a0413a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

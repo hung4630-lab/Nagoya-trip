@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#a0413a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="岡山手帳">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>岡山・讚岐 古城攝影之旅</title>
+<style>
+  :root {
+    --bg: #f8f1ea; --card: #fff; --text: #33261f; --muted: #7d6a5e; --line: #eadfd4;
+    --navy: #8a3324; --navy-soft: #fbebe2; --accent: #d9542f; --sky: #e8963a;
+    --sand: #f2b263; --sun: #ffd36e; --pink-soft: #ffe8ee;
+    --green: #2a7f62; --green-soft: #e1f3ea; --orange: #c2551f; --orange-soft: #fdeee3;
+    --yellow: #8a6d00; --yellow-soft: #fbf3d6; --red: #c0392b;
+    --radius: 22px; --shadow: 0 4px 18px rgba(34, 48, 58, .07);
+    --navh: 64px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.6 "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", system-ui, sans-serif; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  a { color: var(--accent); }
+
+  /* ---------- Header ---------- */
+  header { position: relative; color: #fff; overflow: hidden;
+           background: linear-gradient(170deg, #6b2f4f 0%, #b9473a 50%, #f2ad66 100%);
+           padding: calc(14px + env(safe-area-inset-top)) 18px 54px; }
+  header::before { content: ''; position: absolute; right: -50px; top: -50px; width: 200px; height: 200px; border-radius: 50%;
+                   background: radial-gradient(circle, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 70%); }
+  /* 標題區的飄雪 */
+  header::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .85;
+                  background-image:
+                    radial-gradient(2px 2px at 20px 30px, #fff 50%, transparent 51%),
+                    radial-gradient(3px 3px at 80px 120px, #fff 50%, transparent 51%),
+                    radial-gradient(2px 2px at 150px 60px, rgba(255,255,255,.8) 50%, transparent 51%),
+                    radial-gradient(3px 3px at 210px 160px, #fff 50%, transparent 51%),
+                    radial-gradient(2px 2px at 260px 90px, rgba(255,255,255,.7) 50%, transparent 51%),
+                    radial-gradient(4px 4px at 120px 190px, rgba(255,255,255,.9) 50%, transparent 51%),
+                    radial-gradient(2px 2px at 50px 220px, #fff 50%, transparent 51%);
+                  background-size: 280px 240px; animation: snowfall 14s linear infinite; opacity: .35; }
+  @keyframes snowfall { from { background-position: 0 0; } to { background-position: 40px 240px; } }
+  .snowman { position: absolute; right: 18px; bottom: 6px; width: 64px; height: 77px; z-index: 1;
+             transform-origin: 50% 100%; animation: wobble 3.2s ease-in-out infinite; filter: drop-shadow(0 3px 4px rgba(0,0,0,.18)); }
+  @keyframes wobble { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-2px); } }
+  .flake { position: absolute; color: #fff; opacity: .8; pointer-events: none; animation: twirl 7s linear infinite; }
+  .flake.f1 { left: 62%; top: 14px; font-size: 18px; }
+  .flake.f2 { left: 78%; top: 54px; font-size: 13px; animation-duration: 9s; }
+  .flake.f3 { left: 48%; top: 92px; font-size: 15px; animation-duration: 11s; animation-direction: reverse; }
+  @keyframes twirl { from { transform: rotate(0) translateY(0); } 50% { transform: rotate(180deg) translateY(6px); } to { transform: rotate(360deg) translateY(0); } }
+  body.scrolled .snowman, body.scrolled .flake, body.scrolled .castle { display: none; }
+  .day-head .dayno::before { content: '🍁 '; }
+  .card > h2::after, .page-title::after { content: ' 🍁'; font-size: .65em; vertical-align: middle; }
+  nav button.active .ic { animation: pop .35s ease-out; display: inline-block; }
+  @keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+  .card { border: 2px solid #f6e6da; }
+  .add-btn { border-radius: 16px !important; }
+  #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  main { position: relative; z-index: 1; }
+  @media (prefers-reduced-motion: reduce) { header::after, .snowman, .flake, nav button.active .ic { animation: none; } #snow { display: none; } }
+  .wrap { max-width: 980px; margin: 0 auto; position: relative; }
+  .hero-top { display: flex; align-items: center; gap: 8px; }
+  .brand { font-size: 13px; letter-spacing: .12em; opacity: .85; font-weight: 600; }
+  header h1 { margin: 10px 0 0; font-size: 26px; line-height: 1.3; letter-spacing: .02em; }
+  header .sub { opacity: .9; font-size: 14px; margin-top: 2px; }
+  .countdown { display: inline-block; margin-top: 10px; background: rgba(255,255,255,.16); border-radius: 999px;
+               padding: 3px 12px; font-size: 13px; font-weight: 600; }
+  .countdown b { color: #fff; font-size: 16px; }
+  .mountains { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 46px; display: block; }
+  .toolbar { display: flex; gap: 8px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+  .pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.18); margin-left: auto; white-space: nowrap; }
+  .pill.cloud { background: rgba(42,127,98,.95); }
+  .pill.error { background: var(--red); }
+  .toolbar button { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); color: #fff;
+                    border-radius: 999px; padding: 6px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+  .toolbar button:hover { background: rgba(255,255,255,.26); }
+  .toolbar button.on { background: var(--sun); border-color: var(--sun); color: #3b2f00; font-weight: 700; }
+  .toolbar .ic { font-size: 15px; line-height: 1; }
+
+  /* ---------- Tabs (top on desktop, bottom bar on phones) ---------- */
+  .topbar { position: sticky; top: 0; z-index: 6; }
+  header, header h1, .toolbar { transition: padding .2s, font-size .2s, margin .2s; }
+  body.scrolled header { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 12px; }
+  body.scrolled header h1 { font-size: 18px; margin-top: 2px; }
+  body.scrolled header .sub, body.scrolled #countdown, body.scrolled .mountains, body.scrolled .brand { display: none; }
+  body.scrolled .hero-top { position: absolute; right: 0; top: 0; }
+  body.scrolled .toolbar { margin-top: 8px; }
+  nav { z-index: 5; background: rgba(250,244,238,.95); backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 8px 18px; }
+  nav .wrap::-webkit-scrollbar { display: none; }
+  nav button { background: none; border: none; color: var(--muted); padding: 7px 14px; cursor: pointer; border-radius: 999px;
+               font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
+  nav button .ic { font-size: 17px; line-height: 1; }
+  nav button.active { background: var(--navy); color: #fff; }
+
+  main { padding: 18px 18px 90px; }
+  .page-title { display: none; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow);
+          border: 1px solid rgba(235,228,216,.7); }
+  .card > h2 { margin: 0 0 12px; font-size: 19px; color: var(--navy); }
+
+  /* stats = boarding-pass tickets */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat { position: relative; background: var(--card); border-radius: 14px; padding: 14px 16px 14px 20px; box-shadow: var(--shadow);
+          border-left: 5px solid var(--sky); }
+  .stat:nth-child(2) { border-left-color: var(--sand); }
+  .stat:nth-child(3) { border-left-color: var(--accent); }
+  .stat:nth-child(4) { border-left-color: var(--sun); }
+  .stat:nth-child(5) { border-left-color: #8ab17d; }
+  .stat .label { color: var(--muted); font-size: 13px; letter-spacing: .05em; }
+  .stat .value { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--navy); }
+  .stat .value.warn { color: var(--orange); }
+  .stat .hint { margin-top: 0; }
+  .notice { background: var(--yellow-soft); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; border: 1px solid #f0e2a8; }
+
+  /* day cards = timeline */
+  .day-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .day-head h2 { margin: 0; font-size: 20px; color: var(--navy); }
+  .day-head .title { font-weight: 700; color: var(--text); width: 100%; font-size: 16px; }
+  .day-head .dayno { background: linear-gradient(135deg, var(--accent), var(--sand)); color: #fff; font-size: 13px; font-weight: 800;
+                     padding: 4px 12px; border-radius: 999px; letter-spacing: .05em; }
+  .day-head .cost { margin-left: auto; color: var(--muted); font-size: 13px; }
+  .daysum { background: var(--navy-soft); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 10px;
+            display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+  .daysum dt { color: var(--navy); white-space: nowrap; font-weight: 700; }
+  .daysum dd { margin: 0; }
+  .daysum .act { grid-column: 1 / -1; text-align: right; }
+  .item { position: relative; display: grid; grid-template-columns: 58px 1fr auto; gap: 4px 12px; padding: 10px 0 10px 18px; }
+  .item::before { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 2px; background: #dfe9e8; }
+  .item.first::before { top: 18px; }
+  .item:last-of-type::before { bottom: calc(100% - 18px); }
+  .item::after { content: ''; position: absolute; left: 0; top: 15px; width: 10px; height: 10px; border-radius: 50%;
+                 background: #fff; border: 2px solid var(--sky); }
+  .item .time { color: var(--navy); font-size: 14px; font-weight: 700; padding-top: 1px; font-variant-numeric: tabular-nums; }
+  .item .name { font-weight: 700; }
+  .item .meta { color: var(--muted); font-size: 14px; }
+  .item .side { text-align: right; font-size: 14px; white-space: nowrap; }
+  .chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; margin-right: 6px; vertical-align: 1px;
+          background: var(--navy-soft); color: var(--navy); font-weight: 700; }
+  .chip.交通 { background: #e3effa; color: #1f5fa8; }
+  .chip.景點 { background: #e1f3ea; color: #2a7f62; }
+  .chip.餐飲 { background: #fdeae2; color: #c2551f; }
+  .chip.購物 { background: #f1e8fa; color: #7b3fb0; }
+  .chip.住宿 { background: #fff2d1; color: #8a6100; }
+  .badge { display: inline-block; font-size: 12px; padding: 1px 9px; border-radius: 999px; white-space: nowrap; font-weight: 600; }
+  .badge.已預訂 { background: var(--green-soft); color: var(--green); }
+  .badge.待預訂 { background: var(--orange-soft); color: var(--orange); }
+  .badge.待確認, .badge.未查 { background: var(--yellow-soft); color: var(--yellow); }
+  .badge.不需預訂 { color: var(--muted); background: #f1efe9; }
+  .badge.建議 { background: #e3effa; color: #1f5fa8; }
+  .golink { display: inline-block; font-size: 13px; font-weight: 700; text-decoration: none; background: #fdeae2; color: var(--accent);
+            padding: 1px 10px; border-radius: 999px; white-space: nowrap; }
+  .empty { color: var(--muted); font-size: 14px; padding: 6px 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 14px; }
+
+  .edit-only { display: none !important; }
+  body.editing .edit-only { display: inline-flex !important; }
+  .icon-btn { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 3px 12px; cursor: pointer; font-size: 13px; }
+  .icon-btn:hover { background: var(--navy-soft); }
+  .icon-btn.del { color: var(--red); }
+  .add-btn { border: 2px dashed #ecc9b4; background: none; color: var(--navy); border-radius: 14px; padding: 10px 14px;
+             cursor: pointer; margin-top: 10px; font-weight: 700; width: 100%; justify-content: center; }
+  .add-btn:hover { background: var(--navy-soft); }
+  .actions { gap: 6px; margin-top: 4px; justify-content: flex-end; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tfoot td { font-weight: 800; border-bottom: none; color: var(--navy); }
+  td.over { color: var(--red); }
+  .settle-total { font-size: 32px; font-weight: 800; color: var(--navy); display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .settle-total span { font-size: 15px; color: var(--muted); font-weight: 600; }
+  .day-bars { margin-top: 12px; display: grid; gap: 6px; }
+  .day-bar { display: grid; grid-template-columns: 9.5em 1fr auto; gap: 10px; align-items: center; text-decoration: none; color: var(--text); font-size: 14px; }
+  .day-bar .bar { height: 8px; background: #efe9de; border-radius: 99px; overflow: hidden; }
+  .day-bar .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--sky), var(--accent)); border-radius: 99px; }
+  .day-bar b { font-variant-numeric: tabular-nums; }
+  button.day-bar { background: none; border: none; padding: 2px 0; width: 100%; text-align: left; cursor: pointer; }
+  #tab-budget .card, .journal-day { scroll-margin-top: 140px; }
+  .note { padding: 12px 0; border-top: 1px solid var(--line); }
+  .note:first-of-type { border-top: none; }
+  .note-time { color: var(--accent); font-weight: 700; font-size: 13px; }
+  .note-text { white-space: pre-wrap; line-height: 1.75; }
+  .note-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .thumb-wrap { position: relative; display: inline-block; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .photo-preview { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .photo-preview .thumb { cursor: default; }
+  .photo-count { color: var(--muted); font-size: 13px; }
+  .thumb-del { position: absolute; top: 2px; right: -6px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff;
+               background: rgba(34,48,58,.85); color: #fff; font-size: 13px; line-height: 1; cursor: pointer; padding: 0; }
+  .thumb-del:hover { background: var(--red); }
+  .thumb { display: inline-block; padding: 0; border: none; background: none; cursor: zoom-in; margin-top: 8px; }
+  .thumb img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; display: block; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  #zoomDialog { background: transparent; box-shadow: none; width: auto; max-width: 96vw; max-height: none; padding: 0; margin: auto; border-radius: 12px; }
+  #zoomDialog::backdrop { background: rgba(10,20,25,.85); }
+  #zoomDialog img { display: block; max-width: 96vw; max-height: 86vh; border-radius: 12px; }
+  .journal-day .add-btn { margin-top: 12px; }
+  .fields .wide { grid-column: 1 / -1; }
+  .photo-field { display: flex; flex-direction: column; gap: 6px; }
+  .photo-label { font-size: 14px; color: var(--muted); font-weight: 600; }
+  .photo-preview img { width: 100%; max-height: 260px; object-fit: contain; border-radius: 12px; background: #f4efe6; }
+  .photo-actions { display: flex; gap: 8px; }
+  .photo-actions .pick { display: inline-flex; align-items: center; cursor: pointer; }
+  .drop-zone { transition: box-shadow .15s, background .15s; }
+  .drop-zone.over { box-shadow: 0 0 0 3px var(--sky); background: #fff6ee; }
+  body.editing .drag-row { cursor: grab; }
+  .drag-row.dragging { opacity: .4; }
+  .grip { color: #b9c4c3; margin-right: 6px; font-size: 16px; }
+  .move { font-size: 13px; color: var(--muted); gap: 4px; align-items: center; margin-top: 6px; white-space: nowrap; }
+  .move select { font-size: 14px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; background: #fffdf9; max-width: 11em; }
+  button.cost { font-size: 13px; }
+  .link-btn { background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; font-weight: 700; }
+  .kv { display: grid; grid-template-columns: 130px 1fr auto; gap: 4px 14px; }
+  .kv > div { padding: 10px 0; border-top: 1px solid var(--line); }
+  .kv > div:nth-child(-n+3) { border-top: none; }
+  .kv .k { color: var(--navy); font-weight: 700; }
+  .event { padding: 12px 0; border-top: 1px solid var(--line); }
+  .event:first-of-type { border-top: none; }
+  .event .name { font-weight: 700; }
+  .check { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+  .check.first { border-top: none; }
+  .check input { margin-top: 3px; width: 22px; height: 22px; flex: none; accent-color: var(--sky); }
+  .check.done .text { color: var(--muted); text-decoration: line-through; }
+  .check .text { flex: 1; }
+  .group-title { font-size: 15px; margin: 0 0 4px; color: var(--accent); letter-spacing: .05em; }
+  .primary { background: var(--accent); color: #fff; border: none; border-radius: 999px; padding: 10px 22px; cursor: pointer; font-weight: 700; }
+  .primary:hover { filter: brightness(1.08); }
+  .ghost { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 10px 18px; cursor: pointer; }
+
+  dialog { border: none; border-radius: 22px; padding: 0; width: min(560px, 94vw); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(15,40,50,.45); }
+  dialog form { padding: 22px; max-height: 88vh; overflow-y: auto; }
+  dialog h3 { margin: 0 0 14px; color: var(--navy); font-size: 19px; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .fields label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); font-weight: 600; }
+  .fields label.wide { grid-column: 1 / -1; }
+  .fields label.checkbox { flex-direction: row; align-items: center; gap: 8px; color: var(--text); }
+  .fields input, .fields select, .fields textarea { border: 1px solid #ddd5c7; border-radius: 12px; padding: 11px 12px;
+      background: #fffdf9; color: var(--text); font-size: 16px; width: 100%; font-weight: 400; min-height: 46px; }
+  .fields input:focus, .fields select:focus, .fields textarea:focus { outline: 2px solid var(--sky); border-color: transparent; }
+  .fields input[type=checkbox] { width: 22px; min-height: 0; height: 22px; accent-color: var(--sky); }
+  .fields textarea { min-height: 76px; resize: vertical; }
+  .dialog-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 8px; }
+
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #22303a; color: #fff;
+           padding: 12px 18px; border-radius: 999px; font-size: 15px; opacity: 0; transition: opacity .2s;
+           pointer-events: none; max-width: 90vw; z-index: 20; }
+  .toast.show { opacity: 1; }
+  .toast.err { background: var(--red); border-radius: 14px; }
+  .busy { position: fixed; top: 0; left: 0; right: 0; height: 3px; background: var(--sun); transform-origin: left;
+          animation: busy 1s ease-in-out infinite; display: none; z-index: 30; }
+  body.loading .busy { display: block; }
+  @keyframes busy { 0% { transform: scaleX(0); } 50% { transform: scaleX(.7); } 100% { transform: scaleX(1); opacity: 0; } }
+
+  /* ---------- Phones ---------- */
+  @media (max-width: 640px) {
+    body { font-size: 17px; }
+    header { padding: calc(12px + env(safe-area-inset-top)) 16px 48px; }
+    body.scrolled header { padding: calc(6px + env(safe-area-inset-top)) 16px 10px; }
+    body.scrolled header h1 { font-size: 17px; padding-right: 80px; }
+    body.scrolled .toolbar button { padding: 6px 10px; }
+    header h1 { font-size: 24px; }
+    .toolbar { gap: 6px; }
+    .toolbar button { padding: 8px 11px; }
+    .toolbar button .lb { display: none; }
+    .toolbar #btnEdit .lb { display: inline; }
+    main { padding: 14px 12px calc(var(--navh) + 30px + env(safe-area-inset-bottom)); }
+    nav { position: fixed; top: auto; bottom: 0; left: 0; right: 0; border-bottom: none; border-top: 1px solid var(--line);
+          background: rgba(255,255,255,.96); padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -6px 20px rgba(0,0,0,.06); }
+    nav .wrap { padding: 6px 6px; gap: 0; }
+    nav button { flex-direction: column; gap: 1px; padding: 6px 4px; min-width: 64px; border-radius: 14px; font-size: 12px; }
+    nav button .ic { font-size: 22px; }
+    nav button.active { background: var(--navy-soft); color: var(--navy); }
+    .page-title { display: block; margin: 4px 4px 12px; font-size: 22px; color: var(--navy); }
+    .page-title.hide { display: none; }
+    .card { padding: 16px; border-radius: 20px; }
+    .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat:first-child { grid-column: 1 / -1; }
+    .stat:first-child .value { font-size: 28px; }
+    .stat:nth-child(even):last-child { grid-column: 1 / -1; }
+    .stat .value { font-size: 20px; }
+    .item { grid-template-columns: 56px 1fr; }
+    .item .side { grid-column: 2; text-align: left; white-space: normal; }
+    .item .side .actions { justify-content: flex-start; }
+    .fields { grid-template-columns: 1fr; }
+    .kv { grid-template-columns: 1fr auto; }
+    .kv .k { grid-column: 1 / -1; padding-bottom: 0; }
+    .kv > div.v { border-top: none; padding-top: 0; }
+    .icon-btn { padding: 6px 14px; font-size: 14px; }
+    .toast { bottom: calc(var(--navh) + 20px + env(safe-area-inset-bottom)); }
+
+    /* tables become stacked cards */
+    .table-wrap { overflow: visible; }
+    table, thead, tbody, tfoot, tr, td { display: block; width: 100%; }
+    thead { display: none; }
+    tbody tr { background: #fffdf9; border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px; margin-bottom: 10px; }
+    tbody td { border: none; padding: 3px 0; text-align: right; overflow: hidden; }
+    tbody td::before { content: attr(data-label); color: var(--muted); font-size: 14px; float: left; margin-right: 12px; font-weight: 400; }
+    tbody td[data-label=""]::before { display: none; }
+    tbody td:first-child { font-weight: 800; color: var(--navy); font-size: 17px; text-align: left; }
+    tbody td:first-child::before { display: none; }
+    tbody td .hint { display: inline; margin: 0 0 0 6px; }
+    tbody td:empty { display: none; }
+    tbody td.empty { text-align: center; }
+    td.num { white-space: normal; }
+    tfoot tr { background: var(--navy-soft); border-radius: 16px; padding: 10px 14px; margin-bottom: 6px; }
+    tfoot td { border: none; padding: 2px 0; text-align: right; overflow: hidden; }
+    tfoot td:first-child { text-align: left; }
+    tfoot td:empty { display: none; }
+    tfoot td:not(:first-child)::before { content: attr(data-label); color: var(--muted); font-weight: 600; font-size: 14px; float: left; }
+
+    dialog { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 24px 24px 0 0; max-height: 92vh; }
+    dialog form { max-height: 92vh; padding: 20px 18px calc(20px + env(safe-area-inset-bottom)); }
+    .dialog-actions { position: sticky; bottom: -20px; background: #fff; padding: 12px 0 4px; }
+    .dialog-actions button { flex: 1; }
+  }
+  @media (display-mode: standalone) { .toolbar #btnPrint { display: none; } }
+  @media print {
+    header .toolbar, nav, .edit-only, .add-btn, .notice, .mountains, .countdown { display: none !important; }
+    header { background: none; color: var(--text); padding: 0; }
+    body { background: #fff; }
+    .card, .stat { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
+    main > section[hidden] { display: none !important; }
+  }
+
+  /* ---------- 岡山：城、拍攝 ---------- */
+  .castle { position: absolute; right: 96px; bottom: 16px; width: 64px; height: 46px; z-index: 1; opacity: .92; }
+  .flake { opacity: .95; }
+  .shotlist { margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: #fff6ee; border: 1px dashed #f0c9a8; }
+  .shotlist .lbl { font-weight: 800; color: var(--navy); font-size: 14px; margin-right: 4px; }
+  .shot-chip { border: none; background: #fff; border-radius: 999px; padding: 3px 10px; margin: 3px 4px 3px 0; cursor: pointer;
+               font-size: 13px; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .shot-chip b { color: var(--accent); margin-right: 4px; }
+  .shot-chip.done { opacity: .55; text-decoration: line-through; }
+  .shot { border-top: 1px dashed var(--line); padding: 12px 0; scroll-margin-top: 150px; }
+  .shot:first-of-type { border-top: none; }
+  .shot.done .shot-title { opacity: .6; }
+  .shot-head { display: flex; align-items: flex-start; gap: 10px; }
+  .shot-head input { width: 24px; height: 24px; flex: none; accent-color: var(--accent); margin-top: 2px; }
+  .shot-no { background: linear-gradient(135deg, var(--accent), var(--sand)); color: #fff; font-weight: 800; border-radius: 10px;
+             padding: 1px 9px; font-size: 14px; flex: none; }
+  .shot-title { font-weight: 800; font-size: 17px; line-height: 1.4; }
+  .shot-title .when { display: block; font-weight: 600; font-size: 14px; color: var(--navy); }
+  .shot dl { display: grid; grid-template-columns: 4.5em 1fr; gap: 3px 10px; margin: 8px 0 0 34px; font-size: 15px; }
+  .shot dt { color: var(--muted); font-weight: 700; }
+  .shot dd { margin: 0; }
+  .shot dd.warn { color: var(--orange); }
+  .shot .act { margin: 6px 0 0 34px; }
+  .progress { height: 12px; border-radius: 99px; background: #f3e4d8; overflow: hidden; margin: 8px 0 4px; }
+  .progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--sky), var(--accent)); border-radius: 99px; }
+  .jp { font-size: 18px; font-weight: 700; }
+  .import-btn { margin-top: 10px; background: var(--accent); color: #fff; border: none; border-radius: 999px; padding: 8px 18px;
+                font-weight: 700; cursor: pointer; }
+  @media (max-width: 720px) { .castle { right: 84px; width: 54px; height: 39px; } .shot dl, .shot .act { margin-left: 0; } }
+</style>
+</head>
+<body>
+<div class="busy"></div>
+<div class="topbar">
+<header>
+  <div class="wrap">
+    <div class="hero-top"><span class="brand">✈︎ TRAVEL NOTEBOOK</span><span id="status" class="pill">本機模式</span></div>
+    <h1>岡山・備中・倉敷・讚岐丸龜 古城攝影之旅</h1>
+    <div class="sub">2027/11/11（四）～ 11/25（四）・15 天 14 夜・44 個鏡號</div>
+    <div id="countdown"></div>
+    <div class="toolbar">
+      <button id="btnEdit" type="button"><span class="ic">✏️</span><span class="lb">編輯</span></button>
+      <button id="btnRefresh" type="button" title="重新整理"><span class="ic">🔄</span><span class="lb">重新整理</span></button>
+      <button id="btnExcel" type="button" title="匯出 Excel"><span class="ic">📊</span><span class="lb">匯出 Excel</span></button>
+      <button id="btnPrint" type="button" title="列印"><span class="ic">🖨️</span><span class="lb">列印</span></button>
+      <button id="btnSettings" type="button" title="設定"><span class="ic">⚙️</span><span class="lb">設定</span></button>
+    </div>
+  </div>
+  <svg class="snowman" viewBox="0 0 80 96" aria-hidden="true">
+    <defs><radialGradient id="pg" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#fff1ea"/><stop offset=".55" stop-color="#ffc0b0"/><stop offset="1" stop-color="#f58a98"/></radialGradient></defs>
+    <path d="M40 30 C26 38 30 30 40 30 Z" fill="#7a4a2a"/>
+    <path d="M40 31 Q30 14 14 18 Q24 32 40 31 Z" fill="#7cc36e"/><path d="M40 31 Q50 12 68 16 Q56 32 40 31 Z" fill="#5aa957"/>
+    <rect x="38.5" y="24" width="3" height="9" rx="1.5" fill="#7a4a2a"/>
+    <path d="M40 32 C54 36 72 46 70 66 C68 84 56 92 40 92 C24 92 12 84 10 66 C8 46 26 36 40 32 Z" fill="url(#pg)"/>
+    <path d="M40 33 Q34 50 38 70" stroke="#ef8196" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>
+    <circle cx="31" cy="64" r="2.6" fill="#3a2a2a"/><circle cx="50" cy="64" r="2.6" fill="#3a2a2a"/>
+    <circle cx="32" cy="63" r=".8" fill="#fff"/><circle cx="51" cy="63" r=".8" fill="#fff"/>
+    <circle cx="25" cy="71" r="3.6" fill="#ff7f99" opacity=".55"/><circle cx="56" cy="71" r="3.6" fill="#ff7f99" opacity=".55"/>
+    <path d="M36 71 Q40.5 75 45 71" stroke="#3a2a2a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <path d="M66 54 l6 -10 l1 6 l6 -1 l-5 4 l5 4 l-6 0 l-1 6 z" fill="#e8552f" transform="rotate(12 70 50)"/>
+  </svg>
+  <svg class="castle" viewBox="0 0 70 50" aria-hidden="true">
+    <path d="M8 50 L62 50 L57 37 L13 37 Z" fill="#3b2b26"/>
+    <path d="M6 37 L64 37 L55 31 L15 31 Z" fill="#1f1716"/><rect x="18" y="25" width="34" height="6" fill="#2b201d"/>
+    <path d="M12 25 L58 25 L50 19 L20 19 Z" fill="#1f1716"/><rect x="24" y="14" width="22" height="5" fill="#2b201d"/>
+    <path d="M18 14 L52 14 L44 8 L26 8 Z" fill="#1f1716"/>
+    <rect x="25" y="4" width="3" height="4" fill="#f2c14e"/><rect x="42" y="4" width="3" height="4" fill="#f2c14e"/>
+    <rect x="22" y="27" width="4" height="3" fill="#f7d58a"/><rect x="44" y="27" width="4" height="3" fill="#f7d58a"/><rect x="33" y="15.5" width="4" height="2.5" fill="#f7d58a"/>
+  </svg>
+  <span class="flake f1" aria-hidden="true">🍁</span><span class="flake f2" aria-hidden="true">🍂</span><span class="flake f3" aria-hidden="true">🍁</span>
+  <svg class="mountains" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 46 L0 26 Q150 6 300 22 T600 18 T900 24 T1200 12 L1200 46 Z" fill="rgba(255,236,220,.45)"/>
+    <path d="M0 46 L0 36 Q200 24 400 36 T800 33 T1200 32 L1200 46 Z" fill="#f8f1ea"/>
+  </svg>
+</header>
+<nav><div class="wrap">
+  <button data-tab="info" class="active"><span class="ic">🧭</span><span>總覽</span></button>
+  <button data-tab="overview"><span class="ic">🗓️</span><span>行程</span></button>
+  <button data-tab="shots"><span class="ic">📷</span><span>拍攝</span></button>
+  <button data-tab="transport"><span class="ic">🚄</span><span>交通</span></button>
+  <button data-tab="lodging"><span class="ic">🏨</span><span>住宿</span></button>
+  <button data-tab="budget"><span class="ic">💰</span><span>結算</span></button>
+  <button data-tab="journal"><span class="ic">📝</span><span>心情小語</span></button>
+  <button data-tab="events"><span class="ic">🎐</span><span>祭典</span></button>
+  <button data-tab="checklist"><span class="ic">✅</span><span>清單</span></button>
+</div></nav>
+</div>
+
+<canvas id="snow" aria-hidden="true"></canvas>
+<main class="wrap">
+  <div id="notice"></div>
+  <h2 id="pageTitle" class="page-title"></h2>
+  <section id="tab-overview">
+    <div class="stats" id="stats"></div>
+    <div id="days"></div>
+  </section>
+  <section id="tab-info" hidden></section>
+  <section id="tab-shots" hidden></section>
+  <section id="tab-transport" hidden></section>
+  <section id="tab-lodging" hidden></section>
+  <section id="tab-budget" hidden></section>
+  <section id="tab-journal" hidden></section>
+  <section id="tab-events" hidden></section>
+  <section id="tab-checklist" hidden></section>
+</main>
+
+<dialog id="editDialog">
+  <form method="dialog" id="editForm">
+    <h3 id="editTitle"></h3>
+    <div class="fields" id="editFields"></div>
+    <div class="dialog-actions">
+      <button type="button" class="ghost" id="editCancel">取消</button>
+      <button type="submit" class="primary">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settingsDialog">
+  <form method="dialog" id="settingsForm">
+    <h3>連線到 Google 試算表</h3>
+    <div class="fields">
+      <label class="wide">Apps Script 網頁應用程式網址
+        <input name="url" type="url" placeholder="https://script.google.com/macros/s/…/exec">
+      </label>
+      <label class="wide">存取金鑰（Apps Script 執行 setup 後，在「執行紀錄」或「專案設定 → 指令碼屬性 → TOKEN」）
+        <input name="token" type="text" autocomplete="off">
+      </label>
+    </div>
+    <p class="hint">留空並儲存＝本機模式：只顯示這個瀏覽器上次存下的資料。<br>
+      連線後，所有新增、修改、刪除都會直接寫進試算表。</p>
+    <p class="hint" id="sheetLink"></p>
+    <div class="dialog-actions">
+      <button type="button" class="ghost" id="settingsCancel">取消</button>
+      <button type="submit" class="primary">儲存並連線</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="zoomDialog"><img alt=""></dialog>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ================= Trip & schema ================= */
+const TRIP = { start: '2027-11-11', end: '2027-11-25', title: '岡山讚岐古城攝影之旅' };
+const DEFAULT_RATE = 0.2087;
+const STATUS = ['', '已預訂', '待預訂', '待確認', '不需預訂', '建議'];
+const TIME_WORDS = { 清晨: '06:00', 早上: '07:00', 上午: '09:00', 白天: '10:00', 中午: '12:00', 下午: '14:00',
+                     傍晚: '17:00', 晚上: '20:00', 全天: '06:00', 備案: '23:59' };
+
+// Each table = one tab in the Google Sheet. Keys must match the sheet's header row.
+const SCHEMA = {
+  總覽: [
+    { key: '項目', type: 'text', required: true },
+    { key: '內容', type: 'textarea', required: true, wide: true },
+  ],
+  每日: [
+    { key: '日期', type: 'date', required: true },
+    { key: '標題', type: 'text', required: true },
+    { key: '上午', type: 'textarea', wide: true },
+    { key: '下午', type: 'textarea', wide: true },
+    { key: '晚上', type: 'textarea', wide: true },
+    { key: '住宿', type: 'text' },
+    { key: '交通方式', type: 'text' },
+    { key: '要先訂的票', type: 'textarea', wide: true },
+    { key: '預算(円)', type: 'text' },
+    { key: '備註', type: 'textarea', wide: true },
+  ],
+  行程: [
+    { key: '日期', type: 'date', required: true },
+    { key: '時間', type: 'text', list: Object.keys(TIME_WORDS), placeholder: '18:50 或 上午' },
+    { key: '類別', type: 'select', options: ['交通', '景點', '餐飲', '購物', '住宿', '其他'] },
+    { key: '預訂狀態', type: 'select', options: STATUS },
+    { key: '項目', type: 'text', required: true, wide: true },
+    { key: '地點', type: 'text' },
+    { key: '交通', type: 'text' },
+    { key: '費用(円)', type: 'number' },
+    { key: '連結', type: 'url' },
+    { key: '備註', type: 'textarea', wide: true },
+  ],
+  交通: [
+    { key: '日期', type: 'text', placeholder: '2027-01-12 或 套票' },
+    { key: '區間', type: 'text', required: true },
+    { key: '交通工具', type: 'text' },
+    { key: '所需時間', type: 'text' },
+    { key: '票價(円)', type: 'text', placeholder: '例：單程 2,800／待查' },
+    { key: '預約', type: 'text' },
+    { key: '資料來源', type: 'url', wide: true },
+  ],
+  住宿: [
+    { key: '入住日', type: 'date', required: true },
+    { key: '晚數', type: 'number', required: true, def: 1 },
+    { key: '地點', type: 'text', required: true },
+    { key: '住宿名稱', type: 'text' },
+    { key: '費用(TWD)', type: 'number' },
+    { key: '預訂狀態', type: 'select', options: ['', '已預訂', '待預訂', '待確認'] },
+    { key: '確認編號', type: 'text' },
+    { key: '入住退房時間', type: 'text', placeholder: '15:00／10:00' },
+    { key: '離車站', type: 'text' },
+    { key: '備註', type: 'textarea', wide: true },
+  ],
+  心情: [
+    { key: '日期', type: 'date', required: true },
+    { key: '時間', type: 'time' },
+    { key: '文字', type: 'textarea', wide: true, placeholder: '今天的心情、看到的風景…' },
+    { key: '照片ID', type: 'photo', wide: true, label: '照片（從照片庫選）' },
+  ],
+  拍攝: [
+    { key: '鏡號', type: 'text', required: true, placeholder: 'S45' },
+    { key: '日期', type: 'date', required: true },
+    { key: '時間', type: 'text', placeholder: '06:30–07:30' },
+    { key: '完成', type: 'checkbox' },
+    { key: '主題', type: 'text', required: true, wide: true },
+    { key: '地點', type: 'text' },
+    { key: '機位', type: 'text' },
+    { key: '光線', type: 'text', wide: true },
+    { key: '器材', type: 'text', wide: true },
+    { key: '設定', type: 'text', wide: true },
+    { key: '運鏡', type: 'text', wide: true },
+    { key: '構圖', type: 'text', wide: true },
+    { key: '備案', type: 'text', wide: true },
+    { key: '注意', type: 'textarea', wide: true },
+  ],
+  分鏡: [
+    { key: '段落', type: 'number', required: true },
+    { key: '長度', type: 'text', placeholder: '1:30' },
+    { key: '標題', type: 'text', required: true },
+    { key: '鏡號', type: 'text', placeholder: 'S02–S05' },
+    { key: '畫面', type: 'textarea', wide: true },
+    { key: '運鏡', type: 'text', wide: true },
+    { key: '聲音旁白', type: 'textarea', wide: true },
+    { key: '剪接重點', type: 'text', wide: true },
+  ],
+  日語: [
+    { key: '場合', type: 'text', required: true },
+    { key: '日語', type: 'text', required: true, wide: true },
+    { key: '讀音', type: 'text', wide: true },
+    { key: '中文', type: 'text', wide: true },
+  ],
+  祭典: [
+    { key: '活動', type: 'text', required: true },
+    { key: '地點', type: 'text' },
+    { key: '日期與時間', type: 'textarea', wide: true },
+    { key: '對本行程', type: 'textarea', wide: true },
+    { key: '資料來源', type: 'url', wide: true },
+  ],
+  預算: [
+    { key: '日期', type: 'date', placeholder: '留空＝全程／出發前' },
+    { key: '項目', type: 'text', required: true, wide: true },
+    { key: '日本付(円)', type: 'number' },
+    { key: '台灣付(TWD)', type: 'number' },
+    { key: '說明', type: 'textarea', wide: true },
+  ],
+  清單: [
+    { key: '時機', type: 'text', list: ['出發前 6 個月', '出發前 3–4 個月', '出發前 2 個月', '出發前 1 個月', '出發前 2 週', '出發前 1 週', '出發前 1 天', '器材', '健康', '每天晚上'] },
+    { key: '完成', type: 'checkbox' },
+    { key: '事項', type: 'textarea', required: true, wide: true },
+    { key: '備註', type: 'text', wide: true },
+  ],
+  待查: [
+    { key: '項目', type: 'text', required: true, wide: true },
+    { key: '哪一天', type: 'text' },
+    { key: '去哪查', type: 'text' },
+    { key: '結果', type: 'textarea', wide: true },
+  ],
+};
+const TABLES = Object.keys(SCHEMA);
+
+/* ================= State & storage ================= */
+const $ = s => document.querySelector(s);
+const LS_DATA = 'okayamaTrip.v1.data', LS_CFG = 'okayamaTrip.cfg';
+// 預設資料：從「岡山-丸龜拍攝計畫」簡報與岡山 Excel 整理。第一次打開（或試算表是空的）時用它。
+const SEED = {"總覽":[{"ID":"ov001","項目":"旅行名稱","內容":"岡山・備中・倉敷・讚岐丸龜　古城攝影之旅（15 天 14 夜）"},{"ID":"ov002","項目":"日期","內容":"2027/11/11（四）～ 11/25（四）。日期可整段平移。"},{"ID":"ov003","項目":"航班","內容":"去：台灣虎航 IT714 桃園 13:05 → 岡山約 16:30（2026 年 11–12 月班表，週四、週日飛）。回：IT715 岡山 → 桃園，2027 冬季班表出來後確認時刻。"},{"ID":"ov004","項目":"住宿安排","內容":"岡山 4 晚（D1–D4）→ 高梁 3 晚（D5–D7）→ 倉敷 3 晚（D8–D10）→ 丸龜 2 晚（D11–D12）→ 岡山 2 晚（D13–D14）"},{"ID":"ov005","項目":"主要城郭","內容":"岡山城（烏城）、備中松山城（現存 12 天守、雲海）、備中高松城址（水攻め）、丸龜城（現存 12 天守、高石垣）、高松城（玉藻城，海水護城河）、津山城、鬼ノ城（選配）"},{"ID":"ov006","項目":"器材","內容":"Leica V-Lux 4（25–600mm）：主力照片＋延時／長焦手機：影片、第一人稱、備用／三腳架：夜景、藍調、延時必備／備用電池 ×3 放內袋保暖／記憶卡多帶一張／頭燈、登山杖"},{"ID":"ov007","項目":"通用設定","內容":"上三腳架時 ISO ≤ 400；600mm 端一定上三腳架＋2 秒自拍；各鏡號的設定是起始建議，現場依光線微調"},{"ID":"ov008","項目":"現場確認","內容":"每個點依序拍四種：全景 → 中景 → 特寫 → 人／動態。天氣不好就看該鏡號的「備案」。不能用三腳架的地方：提高 ISO 手持＋連拍"},{"ID":"ov009","項目":"日出／日落","內容":"岡山 11 月中旬：日出約 06:35、日落約 17:05；藍調時刻約日落後 15–30 分鐘（出發前用 tenki.jp 或 PhotoPills 查當天）"},{"ID":"ov010","項目":"為什麼選 11 月中下旬","內容":"① 備中松山城雲海季，秋天日夜溫差大是高峰。② 後樂園、頼久寺、岡山城、栗林公園紅葉約 11 月中下旬見頃。③ 2026 年後樂園「秋之幻想庭園」＋岡山城「烏城燈源鄉」是 11/20–29，2027 年若同樣在下旬，D13–D14 拍得到。④ 備中松山城登城接駁巴士 11 月每天開。"},{"ID":"ov011","項目":"影片","內容":"全片約 14 分鐘，9 段，分鏡在「拍攝」頁最下面"},{"ID":"ov012","項目":"匯率","內容":"0.2087"}],"每日":[{"ID":"dy001","日期":"2027-11-11","標題":"抵達岡山・試拍夜景","上午":"桃園機場出發","下午":"IT714 13:05 起飛 → 岡山機場約 16:30；機場巴士到岡山站（約 30 分、約 780 円）","晚上":"岡山站周邊晚餐；試拍旭川河畔岡山城夜景（測試三腳架與夜拍設定）","住宿":"岡山後楽ホテル（4 晚）","交通方式":"機場巴士","要先訂的票":"機票、Visit Japan Web","預算(円)":"780","備註":"第一天不排重點，器材整理、電池全充"},{"ID":"dy002","日期":"2027-11-12","標題":"岡山城＋後樂園","上午":"06:30 月見橋拍晨光下的岡山城倒影；09:00 岡山城天守（烏城）","下午":"後樂園：唯心山、澤之池拍「園中望城」；千入之森紅葉","晚上":"旭川東岸拍岡山城藍調＋夜景","住宿":"岡山","交通方式":"路面電車「城下」站或步行","要先訂的票":"後樂園＋岡山城共通券（800 円，現場買）","預算(円)":"800","備註":"後樂園 11 月中旬紅葉約五分～七分紅，月底再來補拍滿紅"},{"ID":"dy003","日期":"2027-11-13","標題":"吉備路：神社、水攻め、五重塔","上午":"JR 吉備線（桃太郎線）到吉備津站：吉備津神社 360 公尺迴廊、本殿","下午":"備中高松站：備中高松城址（水攻め遺跡、浮城公園）","晚上":"備中國分寺五重塔夕陽（吉備路經典構圖）","住宿":"岡山","交通方式":"JR 吉備線；高松城址→國分寺建議計程車（約 15–20 分，出發前確認）","要先訂的票":"","預算(円)":"2,500（車資估）","備註":"週六國分寺夕陽攝影人多，提早 1 小時卡位"},{"ID":"dy004","日期":"2027-11-14","標題":"津山城（選配）","上午":"JR 津山線快速「ことぶき」到津山（約 70 分，出發前確認）","下午":"津山城（鶴山公園）層層石垣＋復原備中櫓；紅葉","晚上":"回岡山，整理素材、備份","住宿":"岡山","交通方式":"JR 津山線","要先訂的票":"","預算(円)":"2,600（車資估）","備註":"替代方案：鬼ノ城（古代山城、可能有雲海），從總社站計程車約 20–25 分（出發前確認）"},{"ID":"dy005","日期":"2027-11-15","標題":"高梁：登天空之城","上午":"JR 伯備線特急「やくも」到備中高梁（約 35 分）；寄放行李","下午":"備中松山城登城：城見橋公園→登城接駁巴士（往返 600 円，11 月每天開，每 15 分一班）→ふいご峠步行 20–30 分→天守（入城 500 円）","晚上":"紺屋川美觀地區、高梁市區夜景","住宿":"高梁国際ホテル（3 晚）","交通方式":"JR 伯備線；登城接駁巴士","要先訂的票":"特急指定席（建議）；觀光乘合計程車需前一天 17:00 前預約","預算(円)":"600＋500","備註":"山路是土路加階梯，帶登山杖；最後入城 16:00"},{"ID":"dy006","日期":"2027-11-16","標題":"雲海展望台＋頼久寺","上午":"05:15 計程車到雲海展望台（日出前到）；拍到 08:00 雲海消散","下午":"回飯店補眠；下午頼久寺庭園（小堀遠州枯山水＋紅葉）、石火矢町武家屋敷","晚上":"早睡，準備隔天第二次雲海","住宿":"高梁","交通方式":"計程車（前一晚預約）","要先訂的票":"計程車預約；2025 年有「雲海計程車」7:30／8:00 發（往返 3,000 円），2027 年是否開出發前確認","預算(円)":"6,000（計程車往返估，出發前確認）","備註":"雲海條件：前一晚晴、無風、日夜溫差大。看前一天天氣預報再決定 Day 6 或 Day 7 衝"},{"ID":"dy007","日期":"2027-11-17","標題":"雲海備案＋吹屋故鄉村","上午":"雲海備案日（Day 6 沒拍到就再上去）","下午":"吹屋故鄉村（紅色弁柄屋瓦街景），備北巴士約 1 小時（班次少，出發前確認）","晚上":"回高梁","住宿":"高梁","交通方式":"備北巴士","要先訂的票":"","預算(円)":"2,000（巴士估）","備註":"Day 6 若已成功，上午改拍備中松山城第二次（天守內、貓城主さんじゅーろー，不可用閃光燈）"},{"ID":"dy008","日期":"2027-11-18","標題":"移動倉敷・美觀地區點燈","上午":"JR 伯備線到倉敷（約 40–50 分）；寄放行李","下午":"美觀地區白壁、倉敷川柳樹；大原美術館外觀","晚上":"美觀地區藍調＋夜間點燈（點燈時間出發前確認）","住宿":"倉敷ステーションホテル（3 晚）","交通方式":"JR 伯備線","要先訂的票":"","預算(円)":"1,000","備註":"住美觀地區走路可到，清晨拍空街最方便"},{"ID":"dy009","日期":"2027-11-19","標題":"倉敷清晨與遊船","上午":"06:30 清晨無人的倉敷川（人潮 9 點後才進來）；阿智神社俯瞰瓦屋頂","下午":"倉敷川遊船（從船上拍低角度）；本町通、倉敷常春藤廣場","晚上":"休息、備份素材","住宿":"倉敷","交通方式":"步行","要先訂的票":"倉敷川遊船（現場登記，出發前確認）","預算(円)":"500（遊船估）","備註":""},{"ID":"dy010","日期":"2027-11-20","標題":"下津井・鷲羽山 瀨戶大橋夕陽","上午":"上午自由（倉敷補拍）","下午":"JR 到兒島站，轉下電巴士到鷲羽山（出發前確認）；下津井港町","晚上":"鷲羽山展望台拍瀨戶大橋夕陽＋橋燈","住宿":"倉敷","交通方式":"JR 瀨戶大橋線＋下電巴士","要先訂的票":"","預算(円)":"2,000（估）","備註":"海邊風大，三腳架掛重物"},{"ID":"dy011","日期":"2027-11-21","標題":"過瀨戶大橋・丸龜城","上午":"JR 瀨戶大橋線過橋（靠右側窗拍海）到坂出轉予讚線到丸龜（岡山出發約 50 分，倉敷出發多一段，出發前確認）","下午":"丸龜城：見返坂、高石垣、天守（大人 400 円）","晚上":"丸龜城點燈（2026 年 10/3–2027/2/7 每天 17:00–21:00；2027 年出發前確認）；週日可能有天守夜間特別開館（出發前確認）","住宿":"アパホテル丸亀駅前大通（2 晚）","交通方式":"JR","要先訂的票":"","預算(円)":"1,500＋400","備註":"丸龜城和高松城都是近海平城，和山城的拍法完全不同"},{"ID":"dy012","日期":"2027-11-22","標題":"高松城＋栗林公園","上午":"06:30 丸龜城外堀倒影、大手門晨光","下午":"JR 予讚線到高松（約 25–30 分）：高松城（玉藻公園）海水護城河、月見櫓；栗林公園紅葉","晚上":"栗林公園紅葉夜間點燈（若有，出發前確認）；回丸龜","住宿":"丸龜","交通方式":"JR 予讚線","要先訂的票":"","預算(円)":"1,500（估）＋門票","備註":"午餐讚岐烏龍麵"},{"ID":"dy013","日期":"2027-11-23","標題":"回岡山・幻想庭園＋烏城燈源鄉","上午":"丸龜→岡山（約 50 分）；寄放行李","下午":"後樂園紅葉第二次（應接近滿紅）","晚上":"後樂園「秋之幻想庭園」＋岡山城「秋之烏城燈源鄉」（2026 年 11/20–29 17:00–20:30；2027 年日期出發前確認）","住宿":"ホテルエクセル岡山（2 晚）","交通方式":"JR","要先訂的票":"夜間入園券（現場買，2026 年大人 500 円）","預算(円)":"1,500＋1,000","備註":"勤勞感謝日人潮多，夜拍提早到"},{"ID":"dy014","日期":"2027-11-24","標題":"補拍日・燈源鄉二訪","上午":"補拍日：依天氣補前面沒拍好的鏡頭（雲海除外，太遠）","下午":"岡山站買伴手禮（吉備糰子）；素材總備份","晚上":"燈源鄉第二次（平日人少，拍天守內往外的夜景）","住宿":"岡山","交通方式":"—","要先訂的票":"","預算(円)":"1,000","備註":""},{"ID":"dy015","日期":"2027-11-25","標題":"收尾鏡頭・回程","上午":"旭川晨景最後一拍（時間夠才去）","下午":"機場巴士到岡山機場，IT715 回桃園（時刻出發前確認）","晚上":"（回台灣）","住宿":"","交通方式":"機場巴士","要先訂的票":"","預算(円)":"780","備註":"去機場時間照虎航建議抓（國際線至少 2 小時前）"}],"行程":[{"ID":"it001","日期":"2027-11-11","時間":"13:05","類別":"交通","項目":"虎航 IT714 桃園 → 岡山（約 16:30 抵達）","地點":"桃園機場","交通":"","費用(円)":"","預訂狀態":"待預訂","備註":"2027 冬季班表出來後確認","連結":"https://tw.trip.com/flights/status-it714/"},{"ID":"it002","日期":"2027-11-11","時間":"16:45","類別":"交通","項目":"機場巴士 岡山機場 → 岡山站","地點":"岡山機場","交通":"約 30 分","費用(円)":780,"預訂狀態":"不需預訂","備註":"","連結":"https://www.google.com/maps/dir/?api=1&origin=%E5%B2%A1%E5%B1%B1%E7%A9%BA%E6%B8%AF&destination=%E5%B2%A1%E5%B1%B1%E9%A7%85&travelmode=transit"},{"ID":"it003","日期":"2027-11-11","時間":"17:30","類別":"住宿","項目":"岡山後楽ホテル 入住（4 晚）","地點":"JR 岡山站步行約 5 分","交通":"","費用(円)":"","預訂狀態":"待預訂","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%B2%A1%E5%B1%B1%E5%BE%8C%E6%A5%BD%E3%83%9B%E3%83%86%E3%83%AB"},{"ID":"it004","日期":"2027-11-11","時間":"18:00","類別":"景點","項目":"試拍：岡山城夜景（S01）","地點":"旭川東岸（後樂園側）河堤","交通":"路面電車「城下」站","費用(円)":"","預訂狀態":"","備註":"測三腳架、夜拍設定和電池耐力","連結":"https://www.google.com/maps/search/?api=1&query=%E5%B2%A1%E5%B1%B1%E5%9F%8E"},{"ID":"it005","日期":"2027-11-11","時間":"19:30","類別":"餐飲","項目":"晚餐：岡山站周邊","地點":"岡山站","交通":"","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%B2%A1%E5%B1%B1%E9%A7%85%20%E5%B1%85%E9%85%92%E5%B1%8B"},{"ID":"it006","日期":"2027-11-12","時間":"06:30","類別":"景點","項目":"月見橋：晨光烏城＋旭川倒影（S02）","地點":"月見橋（橋中段）","交通":"步行","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E6%9C%88%E8%A6%8B%E6%A9%8B%20%E5%B2%A1%E5%B1%B1"},{"ID":"it007","日期":"2027-11-12","時間":"09:00","類別":"景點","項目":"岡山城天守：黑漆下見板、金鯱（S03）","地點":"岡山城","交通":"","費用(円)":800,"預訂狀態":"不需預訂","備註":"後樂園＋岡山城共通券 800 円，現場買","連結":"https://www.google.com/maps/search/?api=1&query=%E5%B2%A1%E5%B1%B1%E5%9F%8E"},{"ID":"it008","日期":"2027-11-12","時間":"12:00","類別":"餐飲","項目":"午餐：後樂園周邊","地點":"後樂園","交通":"","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%B2%A1%E5%B1%B1%E5%BE%8C%E6%A5%BD%E5%9C%92%20%E3%83%A9%E3%83%B3%E3%83%81"},{"ID":"it009","日期":"2027-11-12","時間":"13:00","類別":"景點","項目":"後樂園：唯心山、澤之池「園中借景」（S04）","地點":"後樂園","交通":"步行","費用(円)":"","預訂狀態":"","備註":"紅葉約五～七分紅，D13 再來拍滿紅","連結":"https://www.google.com/maps/search/?api=1&query=%E5%B2%A1%E5%B1%B1%E5%BE%8C%E6%A5%BD%E5%9C%92"},{"ID":"it010","日期":"2027-11-12","時間":"17:00","類別":"景點","項目":"藍調時刻岡山城（S05）","地點":"旭川東岸／鶴見橋","交通":"步行","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E9%B6%B4%E8%A6%8B%E6%A9%8B%20%E5%B2%A1%E5%B1%B1"},{"ID":"it011","日期":"2027-11-12","時間":"19:00","類別":"餐飲","項目":"晚餐","地點":"岡山市區","交通":"","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%B2%A1%E5%B1%B1%E9%A7%85%20%E3%83%87%E3%82%A3%E3%83%8A%E3%83%BC"},{"ID":"it012","日期":"2027-11-13","時間":"08:45","類別":"交通","項目":"JR 吉備線（桃太郎線）岡山 → 吉備津","地點":"岡山站","交通":"JR","費用(円)":"","預訂狀態":"不需預訂","備註":"","連結":"https://www.google.com/maps/dir/?api=1&origin=%E5%B2%A1%E5%B1%B1%E9%A7%85&destination=%E5%90%89%E5%82%99%E6%B4%A5%E9%A7%85&travelmode=transit"},{"ID":"it013","日期":"2027-11-13","時間":"09:30","類別":"景點","項目":"吉備津神社：360 公尺迴廊、國寶本殿（S06–S07）","地點":"吉備津神社","交通":"吉備津站步行約 10 分","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%90%89%E5%82%99%E6%B4%A5%E7%A5%9E%E7%A4%BE"},{"ID":"it014","日期":"2027-11-13","時間":"12:00","類別":"餐飲","項目":"午餐","地點":"吉備津／備中高松","交通":"","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%90%89%E5%82%99%E6%B4%A5%20%E3%83%A9%E3%83%B3%E3%83%81"},{"ID":"it015","日期":"2027-11-13","時間":"13:00","類別":"交通","項目":"JR 吉備線 吉備津 → 備中高松","地點":"吉備津站","交通":"JR","費用(円)":"","預訂狀態":"不需預訂","備註":"","連結":"https://www.google.com/maps/dir/?api=1&origin=%E5%90%89%E5%82%99%E6%B4%A5%E9%A7%85&destination=%E5%82%99%E4%B8%AD%E9%AB%98%E6%9D%BE%E9%A7%85&travelmode=transit"},{"ID":"it016","日期":"2027-11-13","時間":"13:30","類別":"景點","項目":"備中高松城址：水攻め遺跡、浮城公園（S08）","地點":"備中高松城址","交通":"","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%82%99%E4%B8%AD%E9%AB%98%E6%9D%BE%E5%9F%8E%E5%9D%80"},{"ID":"it017","日期":"2027-11-13","時間":"15:15","類別":"交通","項目":"計程車 備中高松城址 → 備中國分寺（約 15–20 分）","地點":"","交通":"計程車","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/dir/?api=1&origin=%E5%82%99%E4%B8%AD%E9%AB%98%E6%9D%BE%E5%9F%8E%E5%9D%80&destination=%E5%82%99%E4%B8%AD%E5%9B%BD%E5%88%86%E5%AF%BA&travelmode=driving"},{"ID":"it018","日期":"2027-11-13","時間":"16:00","類別":"景點","項目":"備中國分寺 五重塔夕陽（S09）","地點":"五重塔南側田間小路","交通":"","費用(円)":"","預訂狀態":"","備註":"週六攝影人多，提早 1 小時卡位","連結":"https://www.google.com/maps/search/?api=1&query=%E5%82%99%E4%B8%AD%E5%9B%BD%E5%88%86%E5%AF%BA%20%E4%BA%94%E9%87%8D%E5%A1%94"},{"ID":"it019","日期":"2027-11-13","時間":"17:45","類別":"交通","項目":"回岡山（計程車到總社站或吉備線車站）","地點":"","交通":"計程車＋JR","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/dir/?api=1&origin=%E5%82%99%E4%B8%AD%E5%9B%BD%E5%88%86%E5%AF%BA&destination=%E5%B2%A1%E5%B1%B1%E9%A7%85&travelmode=transit"},{"ID":"it020","日期":"2027-11-14","時間":"08:30","類別":"交通","項目":"JR 津山線快速「ことぶき」岡山 → 津山（約 70 分）","地點":"岡山站","交通":"JR","費用(円)":"","預訂狀態":"不需預訂","備註":"","連結":"https://www.google.com/maps/dir/?api=1&origin=%E5%B2%A1%E5%B1%B1%E9%A7%85&destination=%E6%B4%A5%E5%B1%B1%E9%A7%85&travelmode=transit"},{"ID":"it021","日期":"2027-11-14","時間":"10:00","類別":"景點","項目":"津山城（鶴山公園）一二三段石垣、備中櫓（S10）","地點":"津山城","交通":"津山站步行約 15 分","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E6%B4%A5%E5%B1%B1%E5%9F%8E%20%E9%B6%B4%E5%B1%B1%E5%85%AC%E5%9C%92"},{"ID":"it022","日期":"2027-11-14","時間":"12:00","類別":"餐飲","項目":"午餐：津山荷爾蒙烏龍麵","地點":"津山市區","交通":"","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E6%B4%A5%E5%B1%B1%20%E3%83%9B%E3%83%AB%E3%83%A2%E3%83%B3%E3%81%86%E3%81%A9%E3%82%93"},{"ID":"it023","日期":"2027-11-14","時間":"13:00","類別":"景點","項目":"津山城天守台：俯瞰市區＋紅葉（S11）","地點":"津山城天守台","交通":"","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E6%B4%A5%E5%B1%B1%E5%9F%8E%20%E5%A4%A9%E5%AE%88%E5%8F%B0"},{"ID":"it024","日期":"2027-11-14","時間":"16:00","類別":"交通","項目":"JR 津山線 津山 → 岡山","地點":"津山站","交通":"JR","費用(円)":"","預訂狀態":"不需預訂","備註":"","連結":"https://www.google.com/maps/dir/?api=1&origin=%E6%B4%A5%E5%B1%B1%E9%A7%85&destination=%E5%B2%A1%E5%B1%B1%E9%A7%85&travelmode=transit"},{"ID":"it025","日期":"2027-11-14","時間":"20:00","類別":"其他","項目":"整理素材、備份","地點":"飯店","交通":"","費用(円)":"","預訂狀態":"","備註":"","連結":""},{"ID":"it026","日期":"2027-11-14","時間":"備案","類別":"景點","項目":"替代方案：鬼ノ城（古代山城、可能有雲海）","地點":"總社站計程車約 20–25 分","交通":"計程車","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E9%AC%BC%E3%83%8E%E5%9F%8E"},{"ID":"it027","日期":"2027-11-15","時間":"09:30","類別":"交通","項目":"JR 伯備線特急「やくも」岡山 → 備中高梁（約 35 分）","地點":"岡山站","交通":"JR 特急","費用(円)":"","預訂狀態":"建議","備註":"指定席建議先訂","連結":"https://www.google.com/maps/dir/?api=1&origin=%E5%B2%A1%E5%B1%B1%E9%A7%85&destination=%E5%82%99%E4%B8%AD%E9%AB%98%E6%A2%81%E9%A7%85&travelmode=transit"},{"ID":"it028","日期":"2027-11-15","時間":"10:15","類別":"住宿","項目":"高梁国際ホテル 寄放行李（3 晚）","地點":"JR 備中高梁站步行約 3 分","交通":"","費用(円)":"","預訂狀態":"待預訂","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E9%AB%98%E6%A2%81%E5%9B%BD%E9%9A%9B%E3%83%9B%E3%83%86%E3%83%AB"},{"ID":"it029","日期":"2027-11-15","時間":"12:00","類別":"餐飲","項目":"午餐：高梁站周邊","地點":"高梁市區","交通":"","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%82%99%E4%B8%AD%E9%AB%98%E6%A2%81%E9%A7%85%20%E3%83%A9%E3%83%B3%E3%83%81"},{"ID":"it030","日期":"2027-11-15","時間":"12:30","類別":"交通","項目":"登城接駁巴士 城見橋公園 → ふいご峠","地點":"城見橋公園","交通":"巴士（每 15 分一班）","費用(円)":600,"預訂狀態":"不需預訂","備註":"往返 600 円；下行末班 16:45","連結":"https://www.google.com/maps/search/?api=1&query=%E5%9F%8E%E8%A6%8B%E6%A9%8B%E5%85%AC%E5%9C%92%20%E9%AB%98%E6%A2%81"},{"ID":"it031","日期":"2027-11-15","時間":"13:00","類別":"景點","項目":"備中松山城登城：登山口→岩盤石垣→天守（S12–S14）","地點":"備中松山城","交通":"ふいご峠步行 20–30 分","費用(円)":500,"預訂狀態":"不需預訂","備註":"最後入城 16:00；帶登山杖","連結":"https://www.google.com/maps/search/?api=1&query=%E5%82%99%E4%B8%AD%E6%9D%BE%E5%B1%B1%E5%9F%8E"},{"ID":"it032","日期":"2027-11-15","時間":"16:50","類別":"其他","項目":"預約明天 05:15 的計程車（17:00 前）","地點":"飯店","交通":"","費用(円)":"","預訂狀態":"","備註":"先看天氣：前一晚晴、無風、溫差大才衝","連結":"https://www.okayama-kanko.jp/event/16525"},{"ID":"it033","日期":"2027-11-15","時間":"17:00","類別":"景點","項目":"紺屋川美觀地區 黃昏藍調（S15）","地點":"紺屋川美觀地區","交通":"步行","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E7%B4%BA%E5%B1%8B%E5%B7%9D%E7%BE%8E%E8%A6%B3%E5%9C%B0%E5%8C%BA"},{"ID":"it034","日期":"2027-11-16","時間":"05:15","類別":"交通","項目":"計程車 高梁站 → 雲海展望台","地點":"備中高梁站","交通":"計程車","費用(円)":3000,"預訂狀態":"待預訂","備註":"往返約 6,000 円（估）","連結":"https://www.google.com/maps/dir/?api=1&origin=%E5%82%99%E4%B8%AD%E9%AB%98%E6%A2%81%E9%A7%85&destination=%E5%82%99%E4%B8%AD%E6%9D%BE%E5%B1%B1%E5%9F%8E%20%E9%9B%B2%E6%B5%B7%E5%B1%95%E6%9C%9B%E5%8F%B0&travelmode=driving"},{"ID":"it035","日期":"2027-11-16","時間":"05:45","類別":"景點","項目":"雲海展望台：日出前雲海＋日出照天守＋同好互動（S16–S18）","地點":"雲海展望台","交通":"","費用(円)":"","預訂狀態":"","備註":"帶頭燈；有野生猴子不要餵","連結":"https://www.google.com/maps/search/?api=1&query=%E5%82%99%E4%B8%AD%E6%9D%BE%E5%B1%B1%E5%9F%8E%20%E9%9B%B2%E6%B5%B7%E5%B1%95%E6%9C%9B%E5%8F%B0"},{"ID":"it036","日期":"2027-11-16","時間":"08:15","類別":"交通","項目":"計程車回飯店","地點":"雲海展望台","交通":"計程車","費用(円)":3000,"預訂狀態":"","備註":"","連結":""},{"ID":"it037","日期":"2027-11-16","時間":"09:00","類別":"其他","項目":"回飯店補眠","地點":"飯店","交通":"","費用(円)":"","預訂狀態":"","備註":"","連結":""},{"ID":"it038","日期":"2027-11-16","時間":"14:00","類別":"景點","項目":"頼久寺：小堀遠州枯山水＋紅葉（S19）","地點":"頼久寺","交通":"高梁站步行約 15 分","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E9%A0%BC%E4%B9%85%E5%AF%BA%20%E9%AB%98%E6%A2%81"},{"ID":"it039","日期":"2027-11-16","時間":"15:30","類別":"景點","項目":"石火矢町武家屋敷","地點":"石火矢町","交通":"步行","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E7%9F%B3%E7%81%AB%E7%9F%A2%E7%94%BA%E3%81%B5%E3%82%8B%E3%81%95%E3%81%A8%E6%9D%91"},{"ID":"it040","日期":"2027-11-16","時間":"19:00","類別":"其他","項目":"看天氣決定明天要不要再上雲海，17:00 前預約計程車","地點":"飯店","交通":"","費用(円)":"","預訂狀態":"","備註":"","連結":""},{"ID":"it041","日期":"2027-11-17","時間":"05:15","類別":"景點","項目":"雲海第二次（S20，D6 沒拍到才去）","地點":"雲海展望台","交通":"計程車","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%82%99%E4%B8%AD%E6%9D%BE%E5%B1%B1%E5%9F%8E%20%E9%9B%B2%E6%B5%B7%E5%B1%95%E6%9C%9B%E5%8F%B0"},{"ID":"it042","日期":"2027-11-17","時間":"09:00","類別":"景點","項目":"D6 已成功：備中松山城二訪，天守內光影＋貓城主（S20b）","地點":"備中松山城","交通":"接駁巴士","費用(円)":"","預訂狀態":"建議","備註":"貓城主不可用閃光燈","連結":"https://www.google.com/maps/search/?api=1&query=%E5%82%99%E4%B8%AD%E6%9D%BE%E5%B1%B1%E5%9F%8E"},{"ID":"it043","日期":"2027-11-17","時間":"11:00","類別":"交通","項目":"備北巴士 高梁 → 吹屋（約 1 小時）","地點":"備中高梁站","交通":"巴士","費用(円)":1000,"預訂狀態":"","備註":"班次少，先查回程末班","連結":"https://www.google.com/maps/dir/?api=1&origin=%E5%82%99%E4%B8%AD%E9%AB%98%E6%A2%81%E9%A7%85&destination=%E5%90%B9%E5%B1%8B%E3%81%B5%E3%82%8B%E3%81%95%E3%81%A8%E6%9D%91&travelmode=transit"},{"ID":"it044","日期":"2027-11-17","時間":"12:00","類別":"景點","項目":"吹屋故鄉村：紅色弁柄屋瓦街景（S21）","地點":"吹屋故鄉村","交通":"","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%90%B9%E5%B1%8B%E3%81%B5%E3%82%8B%E3%81%95%E3%81%A8%E6%9D%91"},{"ID":"it045","日期":"2027-11-17","時間":"15:00","類別":"交通","項目":"備北巴士 吹屋 → 高梁","地點":"吹屋","交通":"巴士","費用(円)":1000,"預訂狀態":"","備註":"","連結":"https://www.google.com/maps/dir/?api=1&origin=%E5%90%B9%E5%B1%8B%E3%81%B5%E3%82%8B%E3%81%95%E3%81%A8%E6%9D%91&destination=%E5%82%99%E4%B8%AD%E9%AB%98%E6%A2%81%E9%A7%85&travelmode=transit"},{"ID":"it046","日期":"2027-11-18","時間":"10:00","類別":"交通","項目":"JR 伯備線 備中高梁 → 倉敷（約 40–50 分）","地點":"備中高梁站","交通":"JR","費用(円)":"","預訂狀態":"不需預訂","備註":"","連結":"https://www.google.com/maps/dir/?api=1&origin=%E5%82%99%E4%B8%AD%E9%AB%98%E6%A2%81%E9%A7%85&destination=%E5%80%89%E6%95%B7%E9%A7%85&travelmode=transit"},{"ID":"it047","日期":"2027-11-18","時間":"11:00","類別":"住宿","項目":"倉敷ステーションホテル 寄放行李（3 晚）","地點":"JR 倉敷站步行約 3 分","交通":"","費用(円)":"","預訂狀態":"待預訂","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%80%89%E6%95%B7%E3%82%B9%E3%83%86%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3%E3%83%9B%E3%83%86%E3%83%AB"},{"ID":"it048","日期":"2027-11-18","時間":"12:00","類別":"餐飲","項目":"午餐：美觀地區","地點":"倉敷美觀地區","交通":"","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%80%89%E6%95%B7%E7%BE%8E%E8%A6%B3%E5%9C%B0%E5%8C%BA%20%E3%83%A9%E3%83%B3%E3%83%81"},{"ID":"it049","日期":"2027-11-18","時間":"14:00","類別":"景點","項目":"美觀地區：白壁、柳樹、中橋・今橋（S22）","地點":"倉敷美觀地區","交通":"步行","費用(円)":"","預訂狀態":"","備註":"順便看大原美術館外觀","連結":"https://www.google.com/maps/search/?api=1&query=%E5%80%89%E6%95%B7%E7%BE%8E%E8%A6%B3%E5%9C%B0%E5%8C%BA%20%E4%B8%AD%E6%A9%8B"},{"ID":"it050","日期":"2027-11-18","時間":"16:30","類別":"景點","項目":"倉敷川畔藍調白壁倒影（S23）","地點":"倉敷川","交通":"步行","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%80%89%E6%95%B7%E5%B7%9D"},{"ID":"it051","日期":"2027-11-18","時間":"17:30","類別":"景點","項目":"美觀地區夜間點燈（S24）","地點":"倉敷川全線","交通":"步行","費用(円)":"","預訂狀態":"","備註":"點燈時間出發前看官網","連結":"https://www.okayama-kanko.jp/spot/detail_10226.html"},{"ID":"it052","日期":"2027-11-18","時間":"19:30","類別":"餐飲","項目":"晚餐","地點":"倉敷","交通":"","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%80%89%E6%95%B7%20%E3%83%87%E3%82%A3%E3%83%8A%E3%83%BC"},{"ID":"it053","日期":"2027-11-19","時間":"06:30","類別":"景點","項目":"清晨無人的倉敷川（S25）","地點":"倉敷川畔","交通":"步行","費用(円)":"","預訂狀態":"","備註":"人潮 9 點後才進來","連結":"https://www.google.com/maps/search/?api=1&query=%E5%80%89%E6%95%B7%E7%BE%8E%E8%A6%B3%E5%9C%B0%E5%8C%BA"},{"ID":"it054","日期":"2027-11-19","時間":"08:30","類別":"景點","項目":"阿智神社：俯瞰美觀地區瓦屋頂（S26）","地點":"鶴形山","交通":"步行","費用(円)":"","預訂狀態":"","備註":"階梯多","連結":"https://www.google.com/maps/search/?api=1&query=%E9%98%BF%E6%99%BA%E7%A5%9E%E7%A4%BE%20%E5%80%89%E6%95%B7"},{"ID":"it055","日期":"2027-11-19","時間":"10:00","類別":"景點","項目":"倉敷川遊船：低角度水面視角（S27）","地點":"倉敷川","交通":"","費用(円)":500,"預訂狀態":"不需預訂","備註":"現場登記；相機掛繩","連結":"https://www.google.com/maps/search/?api=1&query=%E3%81%8F%E3%82%89%E3%81%97%E3%81%8D%E5%B7%9D%E8%88%9F%E6%B5%81%E3%81%97"},{"ID":"it056","日期":"2027-11-19","時間":"12:00","類別":"餐飲","項目":"午餐","地點":"倉敷","交通":"","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%80%89%E6%95%B7%20%E3%83%A9%E3%83%B3%E3%83%81"},{"ID":"it057","日期":"2027-11-19","時間":"13:00","類別":"景點","項目":"本町通・東町：暖簾、格子窗（S28）","地點":"本町通","交通":"步行","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%80%89%E6%95%B7%20%E6%9C%AC%E7%94%BA%E9%80%9A%E3%82%8A"},{"ID":"it058","日期":"2027-11-19","時間":"15:00","類別":"景點","項目":"倉敷常春藤廣場","地點":"倉敷アイビースクエア","交通":"步行","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%80%89%E6%95%B7%E3%82%A2%E3%82%A4%E3%83%93%E3%83%BC%E3%82%B9%E3%82%AF%E3%82%A8%E3%82%A2"},{"ID":"it059","日期":"2027-11-19","時間":"19:00","類別":"其他","項目":"休息、備份素材","地點":"飯店","交通":"","費用(円)":"","預訂狀態":"","備註":"","連結":""},{"ID":"it060","日期":"2027-11-20","時間":"09:00","類別":"景點","項目":"倉敷補拍（自由）","地點":"倉敷美觀地區","交通":"","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%80%89%E6%95%B7%E7%BE%8E%E8%A6%B3%E5%9C%B0%E5%8C%BA"},{"ID":"it061","日期":"2027-11-20","時間":"13:00","類別":"交通","項目":"JR 倉敷 → 兒島（茶屋町轉車）","地點":"倉敷站","交通":"JR","費用(円)":"","預訂狀態":"不需預訂","備註":"","連結":"https://www.google.com/maps/dir/?api=1&origin=%E5%80%89%E6%95%B7%E9%A7%85&destination=%E5%85%90%E5%B3%B6%E9%A7%85&travelmode=transit"},{"ID":"it062","日期":"2027-11-20","時間":"14:00","類別":"交通","項目":"下電巴士 兒島站 → 下津井","地點":"兒島站","交通":"巴士","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/dir/?api=1&origin=%E5%85%90%E5%B3%B6%E9%A7%85&destination=%E4%B8%8B%E6%B4%A5%E4%BA%95&travelmode=transit"},{"ID":"it063","日期":"2027-11-20","時間":"15:00","類別":"景點","項目":"下津井：漁港與舊街（S29）","地點":"下津井港町","交通":"","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E4%B8%8B%E6%B4%A5%E4%BA%95%20%E7%94%BA%E4%B8%A6%E3%81%BF"},{"ID":"it064","日期":"2027-11-20","時間":"16:30","類別":"景點","項目":"鷲羽山展望台：瀨戶大橋夕陽→橋燈點亮（S30）","地點":"鷲羽山展望台","交通":"巴士／計程車","費用(円)":"","預訂狀態":"","備註":"風大，三腳架掛重物；天黑後下山交通先查好","連結":"https://www.google.com/maps/search/?api=1&query=%E9%B7%B2%E7%BE%BD%E5%B1%B1%E5%B1%95%E6%9C%9B%E5%8F%B0"},{"ID":"it065","日期":"2027-11-20","時間":"18:30","類別":"交通","項目":"回倉敷","地點":"鷲羽山","交通":"巴士＋JR","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/dir/?api=1&origin=%E9%B7%B2%E7%BE%BD%E5%B1%B1%E5%B1%95%E6%9C%9B%E5%8F%B0&destination=%E5%80%89%E6%95%B7%E9%A7%85&travelmode=transit"},{"ID":"it066","日期":"2027-11-21","時間":"08:30","類別":"交通","項目":"JR 倉敷 → 丸龜（茶屋町轉 Marine Liner 過瀨戶大橋，坂出轉予讚線）","地點":"倉敷站","交通":"JR","費用(円)":"","預訂狀態":"不需預訂","備註":"","連結":"https://www.google.com/maps/dir/?api=1&origin=%E5%80%89%E6%95%B7%E9%A7%85&destination=%E4%B8%B8%E4%BA%80%E9%A7%85&travelmode=transit"},{"ID":"it067","日期":"2027-11-21","時間":"09:00","類別":"景點","項目":"瀨戶大橋車窗海景（S31）","地點":"列車上","交通":"","費用(円)":"","預訂狀態":"","備註":"靠右側窗；鏡頭貼窗","連結":"https://www.google.com/maps/search/?api=1&query=%E7%80%AC%E6%88%B8%E5%A4%A7%E6%A9%8B"},{"ID":"it068","日期":"2027-11-21","時間":"11:00","類別":"住宿","項目":"アパホテル〈丸亀駅前大通〉寄放行李（2 晚）","地點":"JR 丸龜站南口步行約 5 分","交通":"","費用(円)":"","預訂狀態":"待預訂","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E3%82%A2%E3%83%91%E3%83%9B%E3%83%86%E3%83%AB%20%E4%B8%B8%E4%BA%80%E9%A7%85%E5%89%8D%E5%A4%A7%E9%80%9A"},{"ID":"it069","日期":"2027-11-21","時間":"12:00","類別":"餐飲","項目":"午餐：讚岐烏龍麵","地點":"丸龜","交通":"","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E4%B8%B8%E4%BA%80%20%E3%81%86%E3%81%A9%E3%82%93"},{"ID":"it070","日期":"2027-11-21","時間":"13:00","類別":"景點","項目":"丸龜城：見返坂、高石垣（S32）","地點":"丸龜城","交通":"丸龜站步行約 10 分","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E4%B8%B8%E4%BA%80%E5%9F%8E"},{"ID":"it071","日期":"2027-11-21","時間":"14:00","類別":"景點","項目":"丸龜城天守＋遠眺讚岐富士（S33）","地點":"丸龜城天守","交通":"","費用(円)":400,"預訂狀態":"不需預訂","備註":"天守 16:00 最後入館","連結":"https://www.google.com/maps/search/?api=1&query=%E4%B8%B8%E4%BA%80%E5%9F%8E%20%E5%A4%A9%E5%AE%88"},{"ID":"it072","日期":"2027-11-21","時間":"17:30","類別":"景點","項目":"丸龜城石垣點燈（S34）","地點":"大手門外、見返坂","交通":"","費用(円)":"","預訂狀態":"","備註":"2026 年點燈每天 17:00–21:00","連結":"https://kagawan.com/?p=14331"},{"ID":"it073","日期":"2027-11-22","時間":"06:30","類別":"景點","項目":"丸龜城外堀晨光倒影（S35）","地點":"丸龜城外堀","交通":"步行","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E4%B8%B8%E4%BA%80%E5%9F%8E%20%E5%86%85%E5%A0%80"},{"ID":"it074","日期":"2027-11-22","時間":"09:00","類別":"交通","項目":"JR 予讚線 丸龜 → 高松（約 25–30 分）","地點":"丸龜站","交通":"JR","費用(円)":"","預訂狀態":"不需預訂","備註":"","連結":"https://www.google.com/maps/dir/?api=1&origin=%E4%B8%B8%E4%BA%80%E9%A7%85&destination=%E9%AB%98%E6%9D%BE%E9%A7%85&travelmode=transit"},{"ID":"it075","日期":"2027-11-22","時間":"10:00","類別":"景點","項目":"高松城（玉藻公園）：海水護城河、月見櫓（S36）","地點":"玉藻公園","交通":"高松站步行約 3 分","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E7%8E%89%E8%97%BB%E5%85%AC%E5%9C%92"},{"ID":"it076","日期":"2027-11-22","時間":"12:00","類別":"餐飲","項目":"午餐：讚岐烏龍麵","地點":"高松","交通":"","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E9%AB%98%E6%9D%BE%20%E3%81%86%E3%81%A9%E3%82%93"},{"ID":"it077","日期":"2027-11-22","時間":"13:30","類別":"景點","項目":"栗林公園：偃月橋＋南湖紅葉（S37）","地點":"栗林公園・飛來峰","交通":"琴電／巴士","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E6%A0%97%E6%9E%97%E5%85%AC%E5%9C%92"},{"ID":"it078","日期":"2027-11-22","時間":"17:00","類別":"景點","項目":"栗林公園紅葉夜間點燈（若有，S38）","地點":"栗林公園・南湖","交通":"","費用(円)":"","預訂狀態":"建議","備註":"沒有點燈就回丸龜","連結":"https://www.pref.kagawa.lg.jp/ritsurin/r8a_kekka.html"},{"ID":"it079","日期":"2027-11-22","時間":"19:30","類別":"交通","項目":"JR 高松 → 丸龜","地點":"高松站","交通":"JR","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/dir/?api=1&origin=%E9%AB%98%E6%9D%BE%E9%A7%85&destination=%E4%B8%B8%E4%BA%80%E9%A7%85&travelmode=transit"},{"ID":"it080","日期":"2027-11-23","時間":"09:30","類別":"交通","項目":"JR 丸龜 → 岡山（約 50 分）","地點":"丸龜站","交通":"JR","費用(円)":"","預訂狀態":"不需預訂","備註":"","連結":"https://www.google.com/maps/dir/?api=1&origin=%E4%B8%B8%E4%BA%80%E9%A7%85&destination=%E5%B2%A1%E5%B1%B1%E9%A7%85&travelmode=transit"},{"ID":"it081","日期":"2027-11-23","時間":"11:00","類別":"住宿","項目":"ホテルエクセル岡山 寄放行李（2 晚）","地點":"路面電車「城下」站附近","交通":"","費用(円)":"","預訂狀態":"待預訂","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E3%83%9B%E3%83%86%E3%83%AB%E3%82%A8%E3%82%AF%E3%82%BB%E3%83%AB%E5%B2%A1%E5%B1%B1"},{"ID":"it082","日期":"2027-11-23","時間":"12:00","類別":"餐飲","項目":"午餐","地點":"岡山","交通":"","費用(円)":"","預訂狀態":"建議","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%B2%A1%E5%B1%B1%20%E3%83%A9%E3%83%B3%E3%83%81"},{"ID":"it083","日期":"2027-11-23","時間":"13:00","類別":"景點","項目":"後樂園滿紅楓葉（S39，和 D2 對比）","地點":"後樂園・千入之森","交通":"步行","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E5%B2%A1%E5%B1%B1%E5%BE%8C%E6%A5%BD%E5%9C%92%20%E5%8D%83%E5%85%A5%E3%81%AE%E6%A3%AE"},{"ID":"it084","日期":"2027-11-23","時間":"17:00","類別":"景點","項目":"後樂園「秋之幻想庭園」點燈倒影（S40）","地點":"後樂園・澤之池","交通":"","費用(円)":500,"預訂狀態":"不需預訂","備註":"日本國定假日人多，提早到","連結":"https://www.okayama-kanko.jp/event/12434"},{"ID":"it085","日期":"2027-11-23","時間":"18:00","類別":"景點","項目":"岡山城「秋之烏城燈源鄉」（S41）","地點":"岡山城本丸","交通":"","費用(円)":500,"預訂狀態":"不需預訂","備註":"與後樂園共通券 800 円","連結":"https://www.okayama-kanko.jp/event/12442"},{"ID":"it086","日期":"2027-11-23","時間":"19:30","類別":"景點","項目":"月見橋：對岸看點燈的城與園（S42）","地點":"旭川・月見橋","交通":"步行","費用(円)":"","預訂狀態":"","備註":"和 S02 同機位，晨→夜對比","連結":"https://www.google.com/maps/search/?api=1&query=%E6%9C%88%E8%A6%8B%E6%A9%8B%20%E5%B2%A1%E5%B1%B1"},{"ID":"it087","日期":"2027-11-24","時間":"09:00","類別":"景點","項目":"補拍日：依天氣補前面沒拍好的鏡頭","地點":"岡山","交通":"","費用(円)":"","預訂狀態":"建議","備註":"","連結":""},{"ID":"it088","日期":"2027-11-24","時間":"13:00","類別":"購物","項目":"岡山站買伴手禮（吉備糰子）","地點":"岡山站","交通":"","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E3%81%95%E3%82%93%E3%81%99%E3%81%A6%E5%B2%A1%E5%B1%B1"},{"ID":"it089","日期":"2027-11-24","時間":"15:00","類別":"其他","項目":"素材總備份","地點":"飯店","交通":"","費用(円)":"","預訂狀態":"","備註":"","連結":""},{"ID":"it090","日期":"2027-11-24","時間":"18:00","類別":"景點","項目":"燈源鄉第二次：天守內往外的夜景（S43）","地點":"岡山城天守頂樓","交通":"步行","費用(円)":"","預訂狀態":"","備註":"平日人少","連結":"https://www.google.com/maps/search/?api=1&query=%E5%B2%A1%E5%B1%B1%E5%9F%8E"},{"ID":"it091","日期":"2027-11-25","時間":"07:00","類別":"景點","項目":"結尾鏡頭：晨光岡山城（S44）","地點":"旭川・月見橋","交通":"步行","費用(円)":"","預訂狀態":"","備註":"","連結":"https://www.google.com/maps/search/?api=1&query=%E6%9C%88%E8%A6%8B%E6%A9%8B%20%E5%B2%A1%E5%B1%B1"},{"ID":"it092","日期":"2027-11-25","時間":"10:00","類別":"住宿","項目":"退房","地點":"","交通":"","費用(円)":"","預訂狀態":"","備註":"","連結":""},{"ID":"it093","日期":"2027-11-25","時間":"11:00","類別":"交通","項目":"機場巴士 岡山站 → 岡山機場","地點":"岡山站","交通":"約 30 分","費用(円)":780,"預訂狀態":"不需預訂","備註":"國際線至少 2 小時前到","連結":"https://www.google.com/maps/dir/?api=1&origin=%E5%B2%A1%E5%B1%B1%E9%A7%85&destination=%E5%B2%A1%E5%B1%B1%E7%A9%BA%E6%B8%AF&travelmode=transit"},{"ID":"it094","日期":"2027-11-25","時間":"中午","類別":"交通","項目":"虎航 IT715 岡山 → 桃園","地點":"岡山機場","交通":"","費用(円)":"","預訂狀態":"待預訂","備註":"時刻等 2027 冬季班表；去機場時間跟著調","連結":"https://www.tigerairtw.com/"}],"拍攝":[{"ID":"sh001","鏡號":"S01","日期":"2027-11-11","時間":"日落後 17:30–18:30","地點":"岡山城","機位":"旭川東岸（後樂園側）河堤","主題":"試拍：岡山城夜景","光線":"點燈時段（常態點燈時間出發前確認）","器材":"V-Lux 4＋三腳架","設定":"ISO 100–200、f/4、2–8 秒、手動對焦、2 秒自拍","運鏡":"固定機位 10 秒","構圖":"城在畫面右三分之一，河面留倒影","備案":"","注意":"測試電池耐力，記下每顆電池能撐多久","完成":false},{"ID":"sh002","鏡號":"S02","日期":"2027-11-12","時間":"06:30–07:30","地點":"岡山城","機位":"月見橋上（橋中段）","主題":"晨光烏城＋旭川倒影","光線":"晴天、無風時倒影最完整","器材":"V-Lux 4 約 50–100mm","設定":"ISO 100、f/5.6、包圍曝光 ±1","運鏡":"慢速左右搖攝 8 秒","構圖":"黑色天守對比早晨暖光","備案":"陰天改拍黑白","注意":"橋上有車有人，三腳架不要擋路","完成":false},{"ID":"sh003","鏡號":"S03","日期":"2027-11-12","時間":"09:00–11:00","地點":"岡山城天守","機位":"本丸不明門→天守入口；天守頂樓向外","主題":"黑漆下見板、金鯱細部；從天守俯瞰後樂園","光線":"順光上午","器材":"V-Lux 4 長焦 300–600mm 拍金鯱","設定":"ISO 100–200、f/4、1/500 以上","運鏡":"由石垣往上慢速 tilt-up 揭開天守","構圖":"長焦壓縮瓦片層次","備案":"","注意":"天守內部分區域禁止攝影，看現場告示","完成":false},{"ID":"sh004","鏡號":"S04","日期":"2027-11-12","時間":"13:00–15:30","地點":"後樂園","機位":"唯心山頂、澤之池畔、延養亭外","主題":"「園中借景」：庭園＋遠方天守","光線":"午後側光","器材":"V-Lux 4 25–80mm、手機廣角","設定":"ISO 100、f/5.6–8","運鏡":"沿園路滑步前進（手持穩定）","構圖":"前景楓紅、中景池、背景天守三層","備案":"","注意":"園內禁用三腳架與否現場確認（出發前確認）","完成":false},{"ID":"sh005","鏡號":"S05","日期":"2027-11-12","時間":"17:00–18:00","地點":"岡山城","機位":"旭川東岸／鶴見橋","主題":"藍調時刻岡山城","光線":"日落後 15–30 分天空最藍","器材":"三腳架","設定":"ISO 100、f/4、1–4 秒","運鏡":"延時攝影 20 分鐘（每 5 秒一張）","構圖":"天空與點燈亮度接近時最好看","備案":"","注意":"","完成":false},{"ID":"sh006","鏡號":"S06","日期":"2027-11-13","時間":"09:30–11:00","地點":"吉備津神社","機位":"迴廊下方／側面","主題":"360 公尺長迴廊的透視","光線":"陰天也可拍","器材":"V-Lux 4 25–35mm","設定":"ISO 200–400、f/5.6","運鏡":"沿迴廊低角度手持前進 15 秒","構圖":"一點透視，等無人瞬間","備案":"","注意":"參拜者多，不擋路、不拍人正臉","完成":false},{"ID":"sh007","鏡號":"S07","日期":"2027-11-13","時間":"11:00–12:00","地點":"吉備津神社","機位":"本殿外側","主題":"國寶「吉備津造」雙入母屋屋頂","光線":"順光","器材":"V-Lux 4","設定":"ISO 100、f/5.6","運鏡":"固定機位","構圖":"屋頂曲線放上半部","備案":"","注意":"","完成":false},{"ID":"sh008","鏡號":"S08","日期":"2027-11-13","時間":"13:30–15:00","地點":"備中高松城址","機位":"浮城公園、本丸跡","主題":"秀吉水攻め的歷史舞台（平地低窪城）","光線":"柔光","器材":"V-Lux 4、手機","設定":"ISO 100、f/8","運鏡":"空拍不行就用長焦慢搖，配旁白講水攻め故事","構圖":"石碑＋田野，表現「城已不在、故事還在」","備案":"","注意":"現場資料館開放時間出發前確認","完成":false},{"ID":"sh009","鏡號":"S09","日期":"2027-11-13","時間":"16:00–17:20","地點":"備中國分寺","機位":"五重塔南側田間小路","主題":"五重塔夕陽剪影","光線":"日落前 30 分到日落","器材":"三腳架、V-Lux 4 100–300mm","設定":"ISO 100、f/5.6、白平衡「日光」保留暖色","運鏡":"延時 15 分鐘","構圖":"塔放三分之一，夕陽放塔旁","備案":"雲多時改拍逆光雲彩","注意":"週六攝影人多，提早到","完成":false},{"ID":"sh010","鏡號":"S10","日期":"2027-11-14","時間":"10:00–12:00","地點":"津山城（鶴山公園）","機位":"備中櫓前、石垣下方","主題":"一二三段層層石垣","光線":"順光","器材":"V-Lux 4 25–50mm","設定":"ISO 100、f/8","運鏡":"從下往上 tilt-up 表現石垣高度","構圖":"石垣斜線帶出縱深","備案":"","注意":"坡多，慢走","完成":false},{"ID":"sh011","鏡號":"S11","日期":"2027-11-14","時間":"13:00–15:00","地點":"津山城","機位":"天守台","主題":"俯瞰津山市區＋紅葉","光線":"順光","器材":"V-Lux 4","設定":"ISO 100、f/8","運鏡":"全景慢搖","構圖":"","備案":"改鬼ノ城：西門與石垣、遠眺總社平原","注意":"","完成":false},{"ID":"sh012","鏡號":"S12","日期":"2027-11-15","時間":"13:00","地點":"備中松山城","機位":"ふいご峠登城口","主題":"登山口與「天空之城」路標","光線":"樹林下光線暗","器材":"手機","設定":"","運鏡":"第一人稱手持步行 20 秒（登城開場）","構圖":"","備案":"","注意":"接駁巴士下行末班 16:45","完成":false},{"ID":"sh013","鏡號":"S13","日期":"2027-11-15","時間":"13:30–14:00","地點":"備中松山城","機位":"大手門跡","主題":"巨岩上的石垣（岩盤與石垣一體）","光線":"側光最能表現岩石質感","器材":"V-Lux 4 25–35mm","設定":"ISO 200、f/8","運鏡":"慢速 tilt-up","構圖":"人入鏡當比例尺","備案":"","注意":"","完成":false},{"ID":"sh014","鏡號":"S14","日期":"2027-11-15","時間":"14:00–15:30","地點":"備中松山城","機位":"本丸、天守、二重櫓","主題":"現存最高處的木造天守","光線":"下午側光","器材":"V-Lux 4","設定":"ISO 200、f/5.6","運鏡":"固定機位＋推近","構圖":"天守正面唐破風","備案":"","注意":"天守內禁用三腳架（出發前確認）","完成":false},{"ID":"sh015","鏡號":"S15","日期":"2027-11-15","時間":"17:00–18:00","地點":"高梁市區","機位":"紺屋川美觀地區","主題":"城下町河邊黃昏","光線":"藍調","器材":"三腳架","設定":"ISO 200、f/4、1–2 秒","運鏡":"固定 10 秒","構圖":"","備案":"","注意":"","完成":false},{"ID":"sh016","鏡號":"S16","日期":"2027-11-16","時間":"05:45–06:30","地點":"雲海展望台","機位":"展望台欄杆前（先卡位）","主題":"日出前雲海＋備中松山城","光線":"前一晚晴、無風、日夜溫差大","器材":"三腳架、V-Lux 4 300–600mm","設定":"ISO 100–200、f/4–5.6、1/15–1 秒、包圍曝光","運鏡":"延時 30–40 分鐘（每 3 秒一張）拍雲海流動","構圖":"城放畫面中上，雲海佔下半","備案":"沒雲海：拍晨光中的臥牛山與城","注意":"天未亮山路暗，頭燈；有野生猴子，不餵食","完成":false},{"ID":"sh017","鏡號":"S17","日期":"2027-11-16","時間":"06:30–07:30","地點":"雲海展望台","機位":"同上","主題":"日出光照到天守那一刻","光線":"日出後 20–40 分","器材":"V-Lux 4 600mm 端","設定":"ISO 200、f/5.6、1/250、連拍","運鏡":"長焦固定，拍光線掃過雲海","構圖":"天守＋光束","備案":"","注意":"600mm 端一定要三腳架＋自拍延遲","完成":false},{"ID":"sh018","鏡號":"S18","日期":"2027-11-16","時間":"07:30–08:00","地點":"雲海展望台","機位":"展望台","主題":"攝影同好互動（紀錄片人味）","光線":"","器材":"手機","設定":"","運鏡":"手持訪談：用日語打招呼","構圖":"","備案":"","注意":"先問「撮ってもいいですか？」","完成":false},{"ID":"sh019","鏡號":"S19","日期":"2027-11-16","時間":"14:00–16:00","地點":"頼久寺","機位":"書院緣側","主題":"小堀遠州枯山水＋愛宕山借景＋紅葉","光線":"柔光","器材":"V-Lux 4 25–50mm","設定":"ISO 200、f/8","運鏡":"坐姿低角度慢搖","構圖":"緣側框景","備案":"","注意":"寺內攝影規定現場確認","完成":false},{"ID":"sh020","鏡號":"S20","日期":"2027-11-17","時間":"雲海備案","地點":"雲海展望台","機位":"同 S16","主題":"雲海第二次","光線":"同上","器材":"同上","設定":"同上","運鏡":"同上","構圖":"同上","備案":"成功了就改拍 S20b：備中松山城天守內光影與貓城主","注意":"","完成":false},{"ID":"sh021","鏡號":"S21","日期":"2027-11-17","時間":"11:00–15:00","地點":"吹屋故鄉村","機位":"主街兩端","主題":"紅色弁柄屋瓦街景","光線":"陰天顏色最飽和","器材":"V-Lux 4","設定":"ISO 200、f/8","運鏡":"沿街慢步拍攝","構圖":"紅瓦重複節奏","備案":"","注意":"巴士班次少，先查回程末班（出發前確認）","完成":false},{"ID":"sh022","鏡號":"S22","日期":"2027-11-18","時間":"14:00–16:00","地點":"倉敷美觀地區","機位":"中橋、今橋","主題":"白壁、柳樹、石橋","光線":"午後側光","器材":"V-Lux 4","設定":"ISO 100、f/5.6","運鏡":"跟拍遊船","構圖":"橋拱框住街景","備案":"","注意":"","完成":false},{"ID":"sh023","鏡號":"S23","日期":"2027-11-18","時間":"16:30–17:30","地點":"倉敷美觀地區","機位":"倉敷川畔","主題":"藍調白壁倒影","光線":"日落後","器材":"三腳架","設定":"ISO 100、f/5.6、2–4 秒","運鏡":"固定 15 秒","構圖":"","備案":"","注意":"","完成":false},{"ID":"sh024","鏡號":"S24","日期":"2027-11-18","時間":"17:30–19:00","地點":"倉敷美觀地區","機位":"倉敷川全線","主題":"夜間點燈","光線":"點燈時間出發前確認","器材":"三腳架","設定":"ISO 200、f/4","運鏡":"慢速搖攝","構圖":"燈光倒影","備案":"","注意":"","完成":false},{"ID":"sh025","鏡號":"S25","日期":"2027-11-19","時間":"06:30–08:00","地點":"倉敷美觀地區","機位":"倉敷川畔","主題":"空無一人的清晨街景","光線":"清晨柔光","器材":"V-Lux 4、手機","設定":"ISO 200、f/5.6","運鏡":"多個固定機位各 10 秒","構圖":"對稱構圖","備案":"","注意":"清晨是這區最好的時段","完成":false},{"ID":"sh026","鏡號":"S26","日期":"2027-11-19","時間":"08:30–09:30","地點":"阿智神社","機位":"鶴形山頂展望處","主題":"俯瞰美觀地區瓦屋頂","光線":"順光","器材":"V-Lux 4 100–300mm","設定":"ISO 100、f/8","運鏡":"長焦壓縮屋頂","構圖":"","備案":"","注意":"階梯多","完成":false},{"ID":"sh027","鏡號":"S27","日期":"2027-11-19","時間":"10:00–11:00","地點":"倉敷川","機位":"遊船上","主題":"低角度水面視角","光線":"","器材":"手機（防落水繩）","設定":"","運鏡":"船上前進鏡頭 20 秒","構圖":"","備案":"","注意":"相機掛繩","完成":false},{"ID":"sh028","鏡號":"S28","日期":"2027-11-19","時間":"13:00–15:00","地點":"本町通・東町","機位":"老街小巷","主題":"生活細節：暖簾、格子窗","光線":"陰影","器材":"V-Lux 4","設定":"ISO 400、f/4","運鏡":"特寫組合","構圖":"","備案":"","注意":"","完成":false},{"ID":"sh029","鏡號":"S29","日期":"2027-11-20","時間":"15:00–16:30","地點":"下津井","機位":"港町老街","主題":"漁港與舊街","光線":"斜光","器材":"V-Lux 4","設定":"ISO 200、f/8","運鏡":"","構圖":"","備案":"","注意":"","完成":false},{"ID":"sh030","鏡號":"S30","日期":"2027-11-20","時間":"16:30–18:00","地點":"鷲羽山展望台","機位":"第二展望台（出發前確認）","主題":"瀨戶大橋夕陽→橋燈點亮","光線":"日落前後 1 小時","器材":"三腳架","設定":"ISO 100、f/8、日落後 2–10 秒","運鏡":"延時 45 分鐘（日落到點燈）","構圖":"橋的斜線切畫面","備案":"","注意":"風大、天黑後下山巴士班次（出發前確認）","完成":false},{"ID":"sh031","鏡號":"S31","日期":"2027-11-21","時間":"09:00–09:30","地點":"瀨戶大橋（車窗）","機位":"列車右側窗（往四國方向，出發前確認哪側看海）","主題":"過橋海景","光線":"","器材":"手機","設定":"快門 1/1000","運鏡":"車窗鏡頭 30 秒","構圖":"鏡頭貼窗減少反光","備案":"","注意":"","完成":false},{"ID":"sh032","鏡號":"S32","日期":"2027-11-21","時間":"13:00–14:00","地點":"丸龜城","機位":"見返坂下","主題":"陡坡＋高石垣（扇勾配）","光線":"午後側光","器材":"V-Lux 4 25mm","設定":"ISO 100、f/8","運鏡":"沿坡 tilt-up","構圖":"人入鏡表現高度","備案":"","注意":"見返坂很陡，慢走","完成":false},{"ID":"sh033","鏡號":"S33","日期":"2027-11-21","時間":"14:00–16:00","地點":"丸龜城","機位":"天守、天守前展望","主題":"現存 12 天守中最小的天守；遠眺瀨戶內海與讚岐富士","光線":"順光","器材":"V-Lux 4 長焦","設定":"ISO 100、f/8","運鏡":"全景慢搖","構圖":"天守＋讚岐富士","備案":"","注意":"天守 16:00 最後入館","完成":false},{"ID":"sh034","鏡號":"S34","日期":"2027-11-21","時間":"17:30–20:00","地點":"丸龜城","機位":"大手門外、見返坂","主題":"石垣點燈＋投影","光線":"2026 年點燈每天 17:00–21:00；2027 年出發前確認","器材":"三腳架","設定":"ISO 200、f/4、1–4 秒","運鏡":"固定＋慢推","構圖":"","備案":"","注意":"","完成":false},{"ID":"sh035","鏡號":"S35","日期":"2027-11-22","時間":"06:30–07:30","地點":"丸龜城","機位":"外堀邊","主題":"晨光石垣倒影","光線":"無風","器材":"三腳架","設定":"ISO 100、f/8","運鏡":"延時 10 分鐘","構圖":"","備案":"","注意":"","完成":false},{"ID":"sh036","鏡號":"S36","日期":"2027-11-22","時間":"10:00–12:00","地點":"高松城（玉藻公園）","機位":"月見櫓外、海水堀","主題":"海水護城河與櫓","光線":"順光","器材":"V-Lux 4","設定":"ISO 100、f/8","運鏡":"","構圖":"海與城同框（日本少見）","備案":"","注意":"","完成":false},{"ID":"sh037","鏡號":"S37","日期":"2027-11-22","時間":"13:30–16:00","地點":"栗林公園","機位":"飛來峰","主題":"偃月橋＋南湖＋紅葉","光線":"午後側光","器材":"V-Lux 4","設定":"ISO 100、f/8","運鏡":"慢搖","構圖":"經典明信片構圖","備案":"","注意":"","完成":false},{"ID":"sh038","鏡號":"S38","日期":"2027-11-22","時間":"17:00–19:00","地點":"栗林公園","機位":"南湖","主題":"紅葉點燈倒影（若有，出發前確認）","光線":"","器材":"三腳架（是否可用出發前確認）","設定":"ISO 400、f/4","運鏡":"固定","構圖":"","備案":"回丸龜","注意":"","完成":false},{"ID":"sh039","鏡號":"S39","日期":"2027-11-23","時間":"13:00–16:00","地點":"後樂園","機位":"千入之森","主題":"滿紅楓葉（和 D2 對比）","光線":"逆光拍楓葉最透","器材":"V-Lux 4 100–300mm","設定":"ISO 100、f/4、曝光 +0.3","運鏡":"楓葉特寫慢推","構圖":"","備案":"","注意":"","完成":false},{"ID":"sh040","鏡號":"S40","日期":"2027-11-23","時間":"17:00–18:00","地點":"後樂園","機位":"澤之池畔","主題":"幻想庭園：點燈楓紅倒影","光線":"日落後","器材":"三腳架（夜間能否使用出發前確認）","設定":"ISO 200–400、f/4、1–2 秒","運鏡":"固定","構圖":"","備案":"不能用三腳架就提高 ISO 手持＋連拍","注意":"","完成":false},{"ID":"sh041","鏡號":"S41","日期":"2027-11-23","時間":"18:00–19:30","地點":"岡山城","機位":"本丸、天守前","主題":"烏城燈源鄉：點燈天守","光線":"","器材":"三腳架","設定":"ISO 200、f/4","運鏡":"延時","構圖":"","備案":"","注意":"最後入場 20:00（2026 年）","完成":false},{"ID":"sh042","鏡號":"S42","日期":"2027-11-23","時間":"19:30–20:00","地點":"旭川","機位":"月見橋","主題":"從河對岸看點燈的城與園","光線":"","器材":"三腳架","設定":"ISO 100、f/5.6、4–8 秒","運鏡":"延時","構圖":"和 S02 同機位，做「晨→夜」對比","備案":"","注意":"","完成":false},{"ID":"sh043","鏡號":"S43","日期":"2027-11-24","時間":"依天氣","地點":"岡山城","機位":"天守頂樓","主題":"從天守內往外的夜景","光線":"","器材":"手機（貼玻璃）","設定":"","運鏡":"","構圖":"","備案":"","注意":"","完成":false},{"ID":"sh044","鏡號":"S44","日期":"2027-11-25","時間":"07:00","地點":"旭川","機位":"月見橋","主題":"結尾鏡頭：晨光岡山城，和第一天同機位","光線":"","器材":"V-Lux 4","設定":"同 S02","運鏡":"慢慢拉遠收尾","構圖":"","備案":"","注意":"","完成":false}],"分鏡":[{"ID":"sb001","段落":"0","標題":"開場","長度":"0:30","鏡號":"S44、S02","畫面":"晨光中的岡山城倒影","運鏡":"慢拉遠","聲音旁白":"環境音（河水）＋字幕「岡山・備中・讚岐 古城之旅」","剪接重點":"淡入"},{"ID":"sb002","段落":"1","標題":"烏城","長度":"1:30","鏡號":"S02–S05","畫面":"黑色天守、金鯱、後樂園借景、藍調","運鏡":"tilt-up、滑步、延時","聲音旁白":"旁白：為什麼叫烏城","剪接重點":"日→夜一段延時收尾"},{"ID":"sb003","段落":"2","標題":"吉備路的故事","長度":"1:30","鏡號":"S06–S09","畫面":"迴廊、本殿、高松城址、五重塔夕陽","運鏡":"前進、慢搖","聲音旁白":"旁白：秀吉水攻め","剪接重點":"夕陽剪影當段落結尾"},{"ID":"sb004","段落":"3","標題":"天空之城","長度":"3:00","鏡號":"S12–S20","畫面":"登城山路→岩盤石垣→天守→雲海黎明→日出照城","運鏡":"第一人稱、延時、長焦","聲音旁白":"日語：「ここからの眺めは、最高ですね！」（和同好的對話）","剪接重點":"全片高潮，雲海延時放最長"},{"ID":"sb005","段落":"4","標題":"白壁倉敷","長度":"2:00","鏡號":"S22–S28","畫面":"清晨空街、遊船視角、夜間點燈","運鏡":"固定機位剪節奏","聲音旁白":"環境音、柳樹與水聲","剪接重點":"晨→夜"},{"ID":"sb006","段落":"5","標題":"渡海","長度":"1:00","鏡號":"S29–S31","畫面":"下津井、瀨戶大橋夕陽、過橋車窗","運鏡":"延時、車窗","聲音旁白":"旁白：從本州到四國","剪接重點":"轉場"},{"ID":"sb007","段落":"6","標題":"石垣之城","長度":"2:00","鏡號":"S32–S38","畫面":"見返坂、高石垣、海水護城河、栗林公園","運鏡":"tilt-up、全景","聲音旁白":"旁白：日本最高石垣之一","剪接重點":"—"},{"ID":"sb008","段落":"7","標題":"燈火與紅葉","長度":"2:00","鏡號":"S39–S43","畫面":"滿紅後樂園、幻想庭園、燈源鄉","運鏡":"慢推、延時","聲音旁白":"音樂","剪接重點":"和開場同機位做對比"},{"ID":"sb009","段落":"8","標題":"結尾","長度":"0:30","鏡號":"S44","畫面":"旭川晨光","運鏡":"慢拉遠","聲音旁白":"自己的一句話","剪接重點":"淡出"}],"日語":[{"ID":"jp001","場合":"和攝影同好搭話","日語":"ここからの眺めは、最高ですね！","讀音":"ここからの ながめは、さいこうですね","中文":"從這裡看出去的景色真棒！"},{"ID":"jp002","場合":"問雲海","日語":"今日は雲海が出そうですか？","讀音":"きょうは うんかいが でそうですか","中文":"今天看得到雲海嗎？"},{"ID":"jp003","場合":"拍人前","日語":"写真を撮ってもいいですか？","讀音":"しゃしんを とっても いいですか","中文":"可以拍照嗎？"},{"ID":"jp004","場合":"問三腳架","日語":"三脚を使ってもいいですか？","讀音":"さんきゃくを つかっても いいですか","中文":"可以用三腳架嗎？"},{"ID":"jp005","場合":"叫計程車","日語":"明日の朝五時に、タクシーをお願いします。","讀音":"あしたの あさ ごじに タクシーを おねがいします","中文":"明天早上 5 點要叫計程車。"},{"ID":"jp006","場合":"目的地","日語":"雲海展望台までお願いします。","讀音":"うんかいてんぼうだい まで おねがいします","中文":"麻煩到雲海展望台。"},{"ID":"jp007","場合":"關鍵字","日語":"雲海・紅葉・天守・石垣・夕日","讀音":"うんかい・こうよう・てんしゅ・いしがき・ゆうひ","中文":"雲海、紅葉、天守、石垣、夕陽"}],"交通":[{"ID":"tr001","日期":"2027-11-11","區間":"桃園 → 岡山","交通工具":"台灣虎航 IT714","所需時間":"13:05 → 約 16:30","票價(円)":"機票另計","預約":"訂機票","資料來源":"https://tw.trip.com/flights/status-it714/"},{"ID":"tr002","日期":"2027-11-11","區間":"岡山機場 → 岡山站","交通工具":"機場巴士","所需時間":"約 30 分","票價(円)":"780","預約":"不用","資料來源":"https://travelist.jp/airport_OKJ/guide/posts/p1217"},{"ID":"tr003","日期":"2027-11-13","區間":"岡山 → 吉備津 → 備中高松","交通工具":"JR 吉備線（桃太郎線）","所需時間":"約 20–30 分","票價(円)":"按「🔗」查","預約":"不用","資料來源":"https://www.google.com/maps/dir/?api=1&origin=%E5%B2%A1%E5%B1%B1%E9%A7%85&destination=%E5%90%89%E5%82%99%E6%B4%A5%E9%A7%85&travelmode=transit"},{"ID":"tr004","日期":"2027-11-13","區間":"備中高松城址 → 備中國分寺","交通工具":"計程車","所需時間":"約 15–20 分","票價(円)":"按「🔗」查","預約":"現場叫車","資料來源":"https://www.google.com/maps/dir/?api=1&origin=%E5%82%99%E4%B8%AD%E9%AB%98%E6%9D%BE%E5%9F%8E%E5%9D%80&destination=%E5%82%99%E4%B8%AD%E5%9B%BD%E5%88%86%E5%AF%BA&travelmode=driving"},{"ID":"tr005","日期":"2027-11-14","區間":"岡山 ⇄ 津山","交通工具":"JR 津山線快速「ことぶき」","所需時間":"約 70 分","票價(円)":"按「🔗」查","預約":"不用","資料來源":"https://www.google.com/maps/dir/?api=1&origin=%E5%B2%A1%E5%B1%B1%E9%A7%85&destination=%E6%B4%A5%E5%B1%B1%E9%A7%85&travelmode=transit"},{"ID":"tr006","日期":"2027-11-15","區間":"岡山 → 備中高梁","交通工具":"JR 伯備線特急「やくも」","所需時間":"約 35 分","票價(円)":"按「🔗」查","預約":"指定席建議先訂","資料來源":"https://www.google.com/maps/dir/?api=1&origin=%E5%B2%A1%E5%B1%B1%E9%A7%85&destination=%E5%82%99%E4%B8%AD%E9%AB%98%E6%A2%81%E9%A7%85&travelmode=transit"},{"ID":"tr007","日期":"2027-11-15","區間":"城見橋公園 ⇄ ふいご峠","交通工具":"登城接駁巴士","所需時間":"每 15 分一班","票價(円)":"往返 600","預約":"不用（11 月每天開）","資料來源":"https://watabi.org/articles/bitchu-matsuyama-castle-guide"},{"ID":"tr008","日期":"2027-11-16","區間":"備中高梁站 ⇄ 雲海展望台","交通工具":"計程車","所需時間":"約 20 分","票價(円)":"往返約 6,000（估）","預約":"前一天 17:00 前電話預約","資料來源":"https://www.okayama-kanko.jp/event/16525"},{"ID":"tr009","日期":"2027-11-17","區間":"備中高梁 ⇄ 吹屋","交通工具":"備北巴士","所需時間":"約 1 小時","票價(円)":"按「🔗」查","預約":"不用（班次少）","資料來源":"https://www.google.com/maps/dir/?api=1&origin=%E5%82%99%E4%B8%AD%E9%AB%98%E6%A2%81%E9%A7%85&destination=%E5%90%B9%E5%B1%8B%E3%81%B5%E3%82%8B%E3%81%95%E3%81%A8%E6%9D%91&travelmode=transit"},{"ID":"tr010","日期":"2027-11-18","區間":"備中高梁 → 倉敷","交通工具":"JR 伯備線","所需時間":"約 40–50 分","票價(円)":"按「🔗」查","預約":"不用","資料來源":"https://www.google.com/maps/dir/?api=1&origin=%E5%82%99%E4%B8%AD%E9%AB%98%E6%A2%81%E9%A7%85&destination=%E5%80%89%E6%95%B7%E9%A7%85&travelmode=transit"},{"ID":"tr011","日期":"2027-11-20","區間":"倉敷 → 兒島 → 下津井／鷲羽山","交通工具":"JR 瀨戶大橋線＋下電巴士","所需時間":"約 1 小時","票價(円)":"按「🔗」查","預約":"不用","資料來源":"https://www.google.com/maps/dir/?api=1&origin=%E5%80%89%E6%95%B7%E9%A7%85&destination=%E9%B7%B2%E7%BE%BD%E5%B1%B1%E5%B1%95%E6%9C%9B%E5%8F%B0&travelmode=transit"},{"ID":"tr012","日期":"2027-11-21","區間":"倉敷 → 丸龜","交通工具":"JR（茶屋町轉 Marine Liner，坂出轉予讚線）","所需時間":"約 1 小時","票價(円)":"按「🔗」查","預約":"不用","資料來源":"https://www.google.com/maps/dir/?api=1&origin=%E5%80%89%E6%95%B7%E9%A7%85&destination=%E4%B8%B8%E4%BA%80%E9%A7%85&travelmode=transit"},{"ID":"tr013","日期":"2027-11-22","區間":"丸龜 ⇄ 高松","交通工具":"JR 予讚線","所需時間":"約 25–30 分","票價(円)":"按「🔗」查","預約":"不用","資料來源":"https://www.google.com/maps/dir/?api=1&origin=%E4%B8%B8%E4%BA%80%E9%A7%85&destination=%E9%AB%98%E6%9D%BE%E9%A7%85&travelmode=transit"},{"ID":"tr014","日期":"2027-11-23","區間":"丸龜 → 岡山","交通工具":"JR","所需時間":"約 50 分","票價(円)":"按「🔗」查","預約":"不用","資料來源":"https://www.google.com/maps/dir/?api=1&origin=%E4%B8%B8%E4%BA%80%E9%A7%85&destination=%E5%B2%A1%E5%B1%B1%E9%A7%85&travelmode=transit"},{"ID":"tr015","日期":"2027-11-25","區間":"岡山站 → 岡山機場","交通工具":"機場巴士","所需時間":"約 30 分","票價(円)":"780","預約":"不用","資料來源":"https://travelist.jp/airport_OKJ/guide/posts/p1217"},{"ID":"tr016","日期":"2027-11-25","區間":"岡山 → 桃園","交通工具":"台灣虎航 IT715","所需時間":"等 2027 冬季班表","票價(円)":"機票另計","預約":"訂機票","資料來源":"https://www.tigerairtw.com/"}],"住宿":[{"ID":"ho001","入住日":"2027-11-11","晚數":4,"地點":"岡山","住宿名稱":"岡山後楽ホテル","費用(TWD)":"","預訂狀態":"待預訂","確認編號":"","入住退房時間":"","離車站":"JR 岡山站步行約 5 分","備註":"網站起價約 5900 円/人/晚（2027 實價開放訂房後再查）。價格穩、離車站近，吉備線、津山線、機場巴士都從岡山站出發。其他選擇：升級：三井ガーデンホテル岡山（約 10256 円起）；省錢：ベネフィットホテル岡山駅前（約 4700 円起）"},{"ID":"ho002","入住日":"2027-11-15","晚數":3,"地點":"高梁","住宿名稱":"高梁国際ホテル","費用(TWD)":"","預訂狀態":"待預訂","確認編號":"","入住退房時間":"","離車站":"JR 備中高梁站步行約 3 分","備註":"網站起價約 7000 円/人/晚（2027 實價開放訂房後再查）。站前，清晨 5 點叫計程車去雲海展望台最方便。其他選擇：省錢：高梁ファイブシーズホテル（約 2691 円起）"},{"ID":"ho003","入住日":"2027-11-18","晚數":3,"地點":"倉敷","住宿名稱":"倉敷ステーションホテル","費用(TWD)":"","預訂狀態":"待預訂","確認編號":"","入住退房時間":"","離車站":"JR 倉敷站步行約 3 分；美觀地區步行約 5 分","備註":"網站起價約 5500 円/人/晚（2027 實價開放訂房後再查）。車站和美觀地區兩邊都近，清晨、夜拍都走得到。其他選擇：拍攝最方便：倉敷駅前ユニバーサルホテル（約 5250 円起）；舒適：ドーミーイン倉敷（天然溫泉 阿智の湯）（約 6500 円起）"},{"ID":"ho004","入住日":"2027-11-21","晚數":2,"地點":"丸龜","住宿名稱":"アパホテル〈丸亀駅前大通〉","費用(TWD)":"","預訂狀態":"待預訂","確認編號":"","入住退房時間":"","離車站":"JR 丸龜站南口步行約 5 分（往丸龜城方向）","備註":"網站起價約 3780 円/人/晚（2027 實價開放訂房後再查）。往丸龜城的方向，晚上拍點燈走回來近。其他選擇：省錢：丸亀プラザホテル（約 4000 円起）"},{"ID":"ho005","入住日":"2027-11-23","晚數":2,"地點":"岡山","住宿名稱":"ホテルエクセル岡山〈後楽園・岡山城前〉","費用(TWD)":"","預訂狀態":"待預訂","確認編號":"","入住退房時間":"","離車站":"路面電車「城下」站附近（步行分數出發前確認）；JR 岡山站搭電車約 5 分","備註":"網站起價約 5057 円/人/晚（2027 實價開放訂房後再查）。就在岡山城、後樂園旁，夜間點燈拍完走回飯店。其他選擇：備選：岡山後楽ホテル（同第一段）（約 5900 円起）"}],"祭典":[{"ID":"ev001","活動":"備中松山城雲海","地點":"高梁・雲海展望台","日期與時間":"9 月下旬～4 月上旬；黎明到上午 8 點左右；晴、無風、日夜溫差大的日子","對本行程":"Day 6、Day 7 兩次機會","資料來源":"https://www.okayama-kanko.jp/feature/matsuyamacastle/2"},{"ID":"ev002","活動":"備中松山城登城接駁巴士","地點":"城見橋公園⇄ふいご峠","日期與時間":"每 15 分一班、往返 600 円；10–3 月 8:45 起，上行末班 15:30、下行末班 16:45；11 月每天開（2026 年度）","對本行程":"Day 5","資料來源":"https://watabi.org/articles/bitchu-matsuyama-castle-guide"},{"ID":"ev003","活動":"備中松山城開放","地點":"高梁","日期與時間":"10–3 月 9:00–16:30（最後入城 16:00）；大人 500 円","對本行程":"Day 5","資料來源":"https://watabi.org/articles/bitchu-matsuyama-castle-guide"},{"ID":"ev004","活動":"雲海計程車","地點":"備中高梁站西口","日期與時間":"2025/10/1–2026/3/31；7:30、8:00 發，往返 3,000 円，前一天 17:00 前電話預約 0866-22-8666；2027 年出發前確認","對本行程":"Day 6–7 備案（出發時間偏晚，日出要自己叫車）","資料來源":"https://www.okayama-kanko.jp/event/16525"},{"ID":"ev005","活動":"後樂園 秋之幻想庭園","地點":"岡山","日期與時間":"2026 年：11/20–29，17:00–20:30（入園 20:00 止），大人 500 円；2027 年出發前確認","對本行程":"Day 13–14","資料來源":"https://www.okayama-kanko.jp/event/12434"},{"ID":"ev006","活動":"岡山城 秋之烏城燈源鄉","地點":"岡山","日期與時間":"2026 年：11/20–29，17:00–20:30，大人 500 円，與後樂園共通券 800 円；2027 年出發前確認","對本行程":"Day 13–14","資料來源":"https://www.okayama-kanko.jp/event/12442"},{"ID":"ev007","活動":"丸龜城點燈","地點":"丸龜","日期與時間":"2026/10/3–2027/2/7 每天 17:00–21:00；天守夜間特別開館在部分週末假日到 21:00；2027 年出發前確認","對本行程":"Day 11","資料來源":"https://kagawan.com/?p=14331"},{"ID":"ev008","活動":"丸龜城天守","地點":"丸龜","日期與時間":"9:00–16:30（入館 16:00 止），大人 400 円","對本行程":"Day 11","資料來源":"https://kagawan.com/?p=14331"},{"ID":"ev009","活動":"阿智神社秋季例大祭・御神幸","地點":"倉敷","日期與時間":"2026 年：10/17（六）傍晚神樂、太鼓；10/18（日）7:00 起時代行列","對本行程":"不在本行程內；想拍要把整趟改到 10 月中旬","資料來源":"https://www.okayama-kanko.jp/spot/detail_12685.html"},{"ID":"ev010","活動":"紅葉見頃","地點":"後樂園、頼久寺、栗林公園、津山城","日期與時間":"通常 11 月中下旬，每年差約 1 週","對本行程":"全程；出發前 2 週看紅葉情報再微調","資料來源":"https://weathernews.jp/koyo/"},{"ID":"ev011","活動":"虎航 桃園⇄岡山","地點":"—","日期與時間":"IT714 桃園 13:05 → 岡山約 16:30（2026 年 11–12 月週四、週日）；2027 年冬季班表出發前確認","對本行程":"Day 1、Day 15","資料來源":"https://tw.trip.com/flights/status-it714/"},{"ID":"ev012","活動":"岡山機場巴士","地點":"岡山機場→岡山站／倉敷站","日期與時間":"岡山站約 30 分 780 円；倉敷站約 35 分 1,150 円","對本行程":"Day 1、Day 15","資料來源":"https://travelist.jp/airport_OKJ/guide/posts/p1217"}],"清單":[{"ID":"ck001","時機":"出發前 6 個月","事項":"確認虎航 2027 冬季班表，訂機票","完成":false,"備註":""},{"ID":"ck002","時機":"出發前 3–4 個月","事項":"訂住宿（高梁房間少，最先訂）","完成":false,"備註":""},{"ID":"ck003","時機":"出發前 2 個月","事項":"查 2027 年幻想庭園、燈源鄉、丸龜城點燈、雲海計程車日期","完成":false,"備註":"表中黃色格子"},{"ID":"ck004","時機":"出發前 1 個月","事項":"買旅遊保險（含器材）","完成":false,"備註":""},{"ID":"ck005","時機":"出發前 2 週","事項":"看紅葉情報，必要時調換 Day 2 與 Day 13 的後樂園","完成":false,"備註":""},{"ID":"ck006","時機":"出發前 1 週","事項":"eSIM、Visit Japan Web","完成":false,"備註":""},{"ID":"ck007","時機":"出發前 1 天","事項":"電池全充、記憶卡格式化、三腳架快拆板檢查","完成":false,"備註":""},{"ID":"ck008","時機":"雲海前一晚","事項":"看天氣（晴、無風、溫差大），17:00 前預約計程車","完成":false,"備註":""},{"ID":"ck009","時機":"器材","事項":"Leica V-Lux 4、備用電池 ×3、記憶卡 ×4、清潔布、雨罩","完成":false,"備註":""},{"ID":"ck010","時機":"器材","事項":"長焦手機、手機夾、行動電源 ×2","完成":false,"備註":""},{"ID":"ck011","時機":"器材","事項":"輕量三腳架、快門線或用 2 秒自拍、頭燈","完成":false,"備註":""},{"ID":"ck012","時機":"健康","事項":"登山杖、護膝、防滑鞋、暖暖包、保溫瓶","完成":false,"備註":"備中松山城山路 20–30 分；清晨展望台很冷"},{"ID":"ck013","時機":"每天晚上","事項":"素材備份兩份（筆電＋行動硬碟或雲端）","完成":false,"備註":""}],"待查":[{"ID":"q001","項目":"IT715 回程時刻（2027 冬季班表）","哪一天":"D15","去哪查":"https://www.tigerairtw.com/","結果":""},{"ID":"q002","項目":"岡山城常態點燈、秋之烏城燈源鄉 2027 日期","哪一天":"D1、D13–D14","去哪查":"https://www.okayama-kanko.jp/event/12442","結果":""},{"ID":"q003","項目":"後樂園秋之幻想庭園 2027 日期；夜間能否用三腳架","哪一天":"D13","去哪查":"https://www.okayama-kanko.jp/event/12434","結果":""},{"ID":"q004","項目":"備中松山城天守內能否用三腳架","哪一天":"D5","去哪查":"https://www.okayama-kanko.jp/feature/matsuyamacastle/2","結果":""},{"ID":"q005","項目":"雲海計程車 2027 年有沒有開","哪一天":"D6–D7","去哪查":"https://www.okayama-kanko.jp/event/16525","結果":""},{"ID":"q006","項目":"倉敷美觀地區夜間點燈時間","哪一天":"D8","去哪查":"https://www.okayama-kanko.jp/spot/detail_10226.html","結果":""},{"ID":"q007","項目":"丸龜城 2027 點燈、天守夜間特別開館","哪一天":"D11","去哪查":"https://kagawan.com/?p=14331","結果":""},{"ID":"q008","項目":"栗林公園紅葉點燈、三腳架","哪一天":"D12","去哪查":"https://www.pref.kagawa.lg.jp/ritsurin/r8a_kekka.html","結果":""},{"ID":"q009","項目":"吹屋末班巴士","哪一天":"D7","去哪查":"https://www.google.com/maps/dir/?api=1&origin=%E5%82%99%E4%B8%AD%E9%AB%98%E6%A2%81%E9%A7%85&destination=%E5%90%B9%E5%B1%8B%E3%81%B5%E3%82%8B%E3%81%95%E3%81%A8%E6%9D%91&travelmode=transit","結果":""},{"ID":"q010","項目":"鷲羽山天黑後下山巴士","哪一天":"D10","去哪查":"https://www.google.com/maps/dir/?api=1&origin=%E9%B7%B2%E7%BE%BD%E5%B1%B1%E5%B1%95%E6%9C%9B%E5%8F%B0&destination=%E5%85%90%E5%B3%B6%E9%A7%85&travelmode=transit","結果":""},{"ID":"q011","項目":"紅葉見頃（出發前 2 週）","哪一天":"全程","去哪查":"https://weathernews.jp/koyo/","結果":""},{"ID":"q012","項目":"日出日落精確時間","哪一天":"全程","去哪查":"https://tenki.jp/","結果":""}],"預算":[{"ID":"bd001","日期":"","項目":"機票（虎航來回）","日本付(円)":"","台灣付(TWD)":"","說明":"含不含行李、三腳架託運要看清楚"},{"ID":"bd002","日期":"","項目":"旅遊保險","日本付(円)":"","台灣付(TWD)":"","說明":"確認包含攝影器材遺失"},{"ID":"bd003","日期":"","項目":"eSIM","日本付(円)":"","台灣付(TWD)":"","說明":""},{"ID":"bd004","日期":"","項目":"器材補充","日本付(円)":"","台灣付(TWD)":"","說明":"備用電池、記憶卡、暖暖包"},{"ID":"bd005","日期":"2027-11-11","項目":"住宿（岡山）","日本付(円)":7000,"台灣付(TWD)":"","說明":"估 7,000 円/晚，訂房後改成實價"},{"ID":"bd006","日期":"2027-11-12","項目":"住宿（岡山）","日本付(円)":7000,"台灣付(TWD)":"","說明":"估 7,000 円/晚，訂房後改成實價"},{"ID":"bd007","日期":"2027-11-13","項目":"住宿（岡山）","日本付(円)":7000,"台灣付(TWD)":"","說明":"估 7,000 円/晚，訂房後改成實價"},{"ID":"bd008","日期":"2027-11-14","項目":"住宿（岡山）","日本付(円)":7000,"台灣付(TWD)":"","說明":"估 7,000 円/晚，訂房後改成實價"},{"ID":"bd009","日期":"2027-11-15","項目":"住宿（高梁）","日本付(円)":7000,"台灣付(TWD)":"","說明":"估 7,000 円/晚，訂房後改成實價"},{"ID":"bd010","日期":"2027-11-16","項目":"住宿（高梁）","日本付(円)":7000,"台灣付(TWD)":"","說明":"估 7,000 円/晚，訂房後改成實價"},{"ID":"bd011","日期":"2027-11-17","項目":"住宿（高梁）","日本付(円)":7000,"台灣付(TWD)":"","說明":"估 7,000 円/晚，訂房後改成實價"},{"ID":"bd012","日期":"2027-11-18","項目":"住宿（倉敷）","日本付(円)":7000,"台灣付(TWD)":"","說明":"估 7,000 円/晚，訂房後改成實價"},{"ID":"bd013","日期":"2027-11-19","項目":"住宿（倉敷）","日本付(円)":7000,"台灣付(TWD)":"","說明":"估 7,000 円/晚，訂房後改成實價"},{"ID":"bd014","日期":"2027-11-20","項目":"住宿（倉敷）","日本付(円)":7000,"台灣付(TWD)":"","說明":"估 7,000 円/晚，訂房後改成實價"},{"ID":"bd015","日期":"2027-11-21","項目":"住宿（丸龜）","日本付(円)":7000,"台灣付(TWD)":"","說明":"估 7,000 円/晚，訂房後改成實價"},{"ID":"bd016","日期":"2027-11-22","項目":"住宿（丸龜）","日本付(円)":7000,"台灣付(TWD)":"","說明":"估 7,000 円/晚，訂房後改成實價"},{"ID":"bd017","日期":"2027-11-23","項目":"住宿（岡山）","日本付(円)":7000,"台灣付(TWD)":"","說明":"估 7,000 円/晚，訂房後改成實價"},{"ID":"bd018","日期":"2027-11-24","項目":"住宿（岡山）","日本付(円)":7000,"台灣付(TWD)":"","說明":"估 7,000 円/晚，訂房後改成實價"},{"ID":"bd019","日期":"2027-11-11","項目":"機場巴士","日本付(円)":780,"台灣付(TWD)":"","說明":""},{"ID":"bd020","日期":"2027-11-13","項目":"交通：JR 吉備線＋計程車（估）","日本付(円)":2500,"台灣付(TWD)":"","說明":""},{"ID":"bd021","日期":"2027-11-14","項目":"交通：JR 津山線往返（估）","日本付(円)":2600,"台灣付(TWD)":"","說明":""},{"ID":"bd022","日期":"2027-11-15","項目":"交通：特急やくも＋登城接駁巴士","日本付(円)":600,"台灣付(TWD)":"","說明":""},{"ID":"bd023","日期":"2027-11-16","項目":"交通：雲海計程車往返（估）","日本付(円)":6000,"台灣付(TWD)":"","說明":""},{"ID":"bd024","日期":"2027-11-17","項目":"交通：備北巴士往返（估）","日本付(円)":2000,"台灣付(TWD)":"","說明":""},{"ID":"bd025","日期":"2027-11-18","項目":"交通：JR 伯備線","日本付(円)":1000,"台灣付(TWD)":"","說明":""},{"ID":"bd026","日期":"2027-11-20","項目":"交通：JR＋下電巴士（估）","日本付(円)":2000,"台灣付(TWD)":"","說明":""},{"ID":"bd027","日期":"2027-11-21","項目":"交通：JR 倉敷→丸龜（估）","日本付(円)":1500,"台灣付(TWD)":"","說明":""},{"ID":"bd028","日期":"2027-11-22","項目":"交通：JR 丸龜⇄高松（估）","日本付(円)":1500,"台灣付(TWD)":"","說明":""},{"ID":"bd029","日期":"2027-11-23","項目":"交通：JR 丸龜→岡山（估）","日本付(円)":1500,"台灣付(TWD)":"","說明":""},{"ID":"bd030","日期":"2027-11-25","項目":"機場巴士","日本付(円)":780,"台灣付(TWD)":"","說明":""},{"ID":"bd031","日期":"2027-11-11","項目":"餐飲","日本付(円)":"","台灣付(TWD)":"","說明":"自己填"},{"ID":"bd032","日期":"2027-11-12","項目":"餐飲","日本付(円)":"","台灣付(TWD)":"","說明":"自己填"},{"ID":"bd033","日期":"2027-11-13","項目":"餐飲","日本付(円)":"","台灣付(TWD)":"","說明":"自己填"},{"ID":"bd034","日期":"2027-11-14","項目":"餐飲","日本付(円)":"","台灣付(TWD)":"","說明":"自己填"},{"ID":"bd035","日期":"2027-11-15","項目":"餐飲","日本付(円)":"","台灣付(TWD)":"","說明":"自己填"},{"ID":"bd036","日期":"2027-11-16","項目":"餐飲","日本付(円)":"","台灣付(TWD)":"","說明":"自己填"},{"ID":"bd037","日期":"2027-11-17","項目":"餐飲","日本付(円)":"","台灣付(TWD)":"","說明":"自己填"},{"ID":"bd038","日期":"2027-11-18","項目":"餐飲","日本付(円)":"","台灣付(TWD)":"","說明":"自己填"},{"ID":"bd039","日期":"2027-11-19","項目":"餐飲","日本付(円)":"","台灣付(TWD)":"","說明":"自己填"},{"ID":"bd040","日期":"2027-11-20","項目":"餐飲","日本付(円)":"","台灣付(TWD)":"","說明":"自己填"},{"ID":"bd041","日期":"2027-11-21","項目":"餐飲","日本付(円)":"","台灣付(TWD)":"","說明":"自己填"},{"ID":"bd042","日期":"2027-11-22","項目":"餐飲","日本付(円)":"","台灣付(TWD)":"","說明":"自己填"},{"ID":"bd043","日期":"2027-11-23","項目":"餐飲","日本付(円)":"","台灣付(TWD)":"","說明":"自己填"},{"ID":"bd044","日期":"2027-11-24","項目":"餐飲","日本付(円)":"","台灣付(TWD)":"","說明":"自己填"},{"ID":"bd045","日期":"2027-11-25","項目":"餐飲","日本付(円)":"","台灣付(TWD)":"","說明":"自己填"},{"ID":"bd046","日期":"2027-11-12","項目":"門票：後樂園＋岡山城共通券","日本付(円)":800,"台灣付(TWD)":"","說明":""},{"ID":"bd047","日期":"2027-11-15","項目":"門票：備中松山城","日本付(円)":500,"台灣付(TWD)":"","說明":""},{"ID":"bd048","日期":"2027-11-19","項目":"倉敷川遊船（估）","日本付(円)":500,"台灣付(TWD)":"","說明":""},{"ID":"bd049","日期":"2027-11-21","項目":"門票：丸龜城天守","日本付(円)":400,"台灣付(TWD)":"","說明":""},{"ID":"bd050","日期":"2027-11-22","項目":"門票：玉藻公園、栗林公園","日本付(円)":"","台灣付(TWD)":"","說明":"現場價格"},{"ID":"bd051","日期":"2027-11-23","項目":"夜間入園：幻想庭園＋燈源鄉","日本付(円)":1000,"台灣付(TWD)":"","說明":"2026 年各 500 円"}],"心情":[]};
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } };
+const emptyData = () => Object.fromEntries(TABLES.map(t => [t, []]));
+
+let cfg = lsGet(LS_CFG, { url: '', token: '' });
+let data = { ...emptyData(), ...(lsGet(LS_DATA, null) || JSON.parse(JSON.stringify(SEED))) };
+let sheetEmpty = false;
+let sheetUrl = '', backendNote = '';
+const cloud = () => !!(cfg.url && cfg.token);
+const rows = t => data[t] || [];
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = v => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) ? n : 0; };
+const twd = n => 'NT$' + Math.round(n).toLocaleString('zh-TW');
+const yen = n => '¥' + Math.round(n).toLocaleString('zh-TW');
+const WEEK = '日一二三四五六';
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const parseDate = s => new Date(s + 'T00:00:00');
+const localISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const addDays = (s, n) => { const d = parseDate(s); if (isNaN(d)) return s; d.setDate(d.getDate() + n); return localISO(d); };
+const fmtDay = s => { s = String(s ?? ''); if (!ISO.test(s)) return esc(s); const d = parseDate(s); return `${d.getMonth() + 1}/${d.getDate()}（${WEEK[d.getDay()]}）`; };
+const isTrue = v => v === true || String(v).toUpperCase() === 'TRUE';
+// 文字裡的網址變成可以點的連結
+const linkify = s => esc(s).replace(/https?:\/\/[^\s<"'）)]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]}</a>`);
+const goLink = url => url && /^https?:\/\//i.test(url) ? `<a class="golink" href="${esc(url)}" target="_blank" rel="noopener">🔗 查詢</a>` : '';
+const link = (url, text) => url && /^https?:\/\//i.test(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>` : '';
+const rate = () => { const r = rows('總覽').find(r => String(r.項目).trim() === '匯率'); return num(r?.內容) || DEFAULT_RATE; };
+
+function toast(msg, isErr) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.className = 'toast', isErr ? 6000 : 3000);
+}
+function setStatus(text, cls) { const s = $('#status'); s.textContent = text; s.className = 'pill ' + (cls || ''); }
+
+/* ================= Backend (Apps Script) ================= */
+async function api(payload) {
+  document.body.classList.add('loading');
+  try {
+    const res = payload
+      ? await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ ...payload, token: cfg.token }) })
+      : await fetch(cfg.url + '?action=all&token=' + encodeURIComponent(cfg.token));
+    if (!res.ok) throw new Error('連線失敗（HTTP ' + res.status + '）');
+    let json;
+    try { json = await res.json(); } catch { throw new Error('回應不是資料，請確認網址是「網頁應用程式」的 /exec 網址，且存取權為「所有人」'); }
+    if (!json.ok) throw new Error(json.error || '未知錯誤');
+    return json;
+  } finally {
+    document.body.classList.remove('loading');
+  }
+}
+
+async function loadData() {
+  if (!cloud()) { setStatus('本機模式'); render(); return; }
+  setStatus('連線中…');
+  try {
+    const json = await api();
+    data = { ...emptyData(), ...json.data }; sheetUrl = json.sheetUrl || '';
+    sheetEmpty = !TABLES.some(t => (json.data[t] || []).length);
+    backendNote = !json.okayama
+      ? '這個網址不是岡山版的後端：請在岡山試算表貼上 GitHub 上 okayama/apps-script/Code.gs，部署後用新的網址。'
+      : json.missing?.length ? `試算表缺少工作表：${json.missing.join('、')}。請在 Apps Script 執行一次 setup。` : '';
+    lsSet(LS_DATA, data);
+    setStatus('已連線試算表', 'cloud');
+  } catch (err) {
+    setStatus('離線（顯示上次資料）', 'error');
+    toast('讀取試算表失敗：' + err.message, true);
+  }
+  render();
+}
+
+async function saveRow(table, row) {
+  if (cloud()) row = (await api({ action: 'save', table, row })).row;
+  else if (!row.ID) row.ID = Math.random().toString(36).slice(2, 10);
+  const list = data[table] || (data[table] = []);
+  const i = list.findIndex(r => String(r.ID) === String(row.ID));
+  if (i >= 0) list[i] = row; else list.push(row);
+  lsSet(LS_DATA, data);
+  render();
+}
+
+async function deleteRow(table, id) {
+  if (cloud()) await api({ action: 'delete', table, id });
+  data[table] = rows(table).filter(r => String(r.ID) !== String(id));
+  lsSet(LS_DATA, data);
+  render();
+}
+
+/* ================= Helpers for rendering ================= */
+const timeKey = t => {
+  const s = String(t ?? '').trim();
+  const m = s.match(/^(\d{1,2}):(\d{2})/);
+  return m ? m[1].padStart(2, '0') + ':' + m[2] : (TIME_WORDS[s] || '23:58');
+};
+const sortByTime = list => list.map((r, i) => ({ r, i }))
+  .sort((a, b) => timeKey(a.r.時間).localeCompare(timeKey(b.r.時間)) || a.i - b.i).map(x => x.r);
+const sortByDate = (list, key) => list.map((r, i) => ({ r, i }))
+  .sort((a, b) => String(a.r[key]).localeCompare(String(b.r[key])) || a.i - b.i).map(x => x.r);
+
+function tripDates() {
+  const set = new Set();
+  for (let d = TRIP.start; d <= TRIP.end; d = addDays(d, 1)) set.add(d);
+  rows('行程').forEach(r => ISO.test(r.日期) && set.add(r.日期));
+  rows('每日').forEach(r => ISO.test(r.日期) && set.add(r.日期));
+  return [...set].sort();
+}
+const lodgingOn = date => rows('住宿').find(h => ISO.test(h.入住日) && date >= h.入住日 && date < addDays(h.入住日, num(h.晚數) || 1));
+const statusBadge = s => s ? `<span class="badge ${esc(s)}">${esc(s)}</span>` : '';
+const rowButtons = (table, id) => `
+  <span class="edit-only actions">
+    <button class="icon-btn" data-edit="${esc(table)}" data-id="${esc(id)}">修改</button>
+    <button class="icon-btn del" data-del="${esc(table)}" data-id="${esc(id)}">刪除</button>
+  </span>`;
+const addButton = (table, label, extra = '') => `<button class="add-btn edit-only" data-add="${esc(table)}" ${extra}>＋ ${esc(label)}</button>`;
+const budgetTotal = () => rows('預算').reduce((s, b) => s + num(b['日本付(円)']) * rate() + num(b['台灣付(TWD)']), 0);
+const people = () => { const r = rows('總覽').find(r => String(r.項目).trim() === '人數'); return Math.max(0, Math.round(num(r?.內容))); };
+// 每日結算：預算表每一列 = 一筆花費，依「日期」分天；日期空白的算「全程／出發前」
+const rowTwd = b => num(b['日本付(円)']) * rate() + num(b['台灣付(TWD)']);
+// 每張卡片裡的順序：住宿 → 交通 → 餐飲 → 其他（新增的項目），同一類照原本先後
+const budgetKind = b => {
+  const t = String(b.項目 ?? '');
+  if (/^住宿|飯店|旅館/.test(t)) return 0;
+  if (/交通|JR|名鐵|μ-SKY|巴士|纜車|機票|航班|地鐵|特急|新幹線|電車|計程車|車資|車票|周遊券|Marine|やくも|ことぶき/i.test(t)) return 1;
+  if (/餐|飯|料理|吃|咖啡|甜點|拉麵|壽司/.test(t)) return 2;
+  return 3;
+};
+const dayBudget = date => rows('預算').map((b, i) => ({ b, i }))
+  .filter(x => (ISO.test(x.b.日期) ? x.b.日期 : '') === date)
+  .sort((x, y) => budgetKind(x.b) - budgetKind(y.b) || x.i - y.i).map(x => x.b);
+const daySum = date => dayBudget(date).reduce((s, b) => s + rowTwd(b), 0);
+
+/* ================= Tabs ================= */
+function renderNotice() {
+  const hasData = TABLES.some(t => rows(t).length);
+  $('#notice').innerHTML = (backendNote ? `<div class="notice">${esc(backendNote)}</div>` : '')
+    + (cloud() && sheetEmpty && !backendNote ? `<div class="notice">已連上試算表，但裡面還沒有資料。要把網頁內建的岡山行程（行程、44 個鏡號、交通、住宿、結算…）寫進試算表嗎？
+        <br><button type="button" class="import-btn" data-import="1">📥 寫入預設行程</button></div>` : '')
+    + (hasData ? '' : `<div class="notice">還沒有資料。</div>`);
+}
+
+function renderStats() {
+  const n = people();
+  const pending = [...rows('行程'), ...rows('住宿')].filter(r => r.預訂狀態 === '待預訂' || r.預訂狀態 === '待確認').length;
+  const todo = rows('清單').filter(c => !isTrue(c.完成)).length;
+  $('#stats').innerHTML = `
+    <div class="stat"><div class="label">花費結算</div><div class="value">${twd(budgetTotal())}</div>${n > 1 ? `<div class="hint">每人 ${twd(budgetTotal() / n)}</div>` : ''}</div>
+    <div class="stat"><div class="label">待預訂／待確認</div><div class="value ${pending ? 'warn' : ''}">${pending} 項</div></div>
+    <div class="stat"><div class="label">已拍鏡號</div><div class="value">${rows('拍攝').filter(x => isTrue(x.完成)).length} / ${rows('拍攝').length}</div></div>
+    <div class="stat"><div class="label">清單未完成</div><div class="value ${todo ? 'warn' : ''}">${todo} 項</div></div>`;
+}
+
+function renderDays() {
+  $('#days').innerHTML = tripDates().map(date => {
+    const items = sortByTime(rows('行程').filter(r => r.日期 === date));
+    const day = rows('每日').find(d => d.日期 === date);
+    const hotel = lodgingOn(date);
+    const cost = daySum(date);
+    const inTrip = date >= TRIP.start && date <= TRIP.end;
+    const dayNo = inTrip ? 'Day ' + (Math.round((parseDate(date) - parseDate(TRIP.start)) / 864e5) + 1) : '行程外';
+    const sum = [];
+    sum.push(['住宿', hotel ? `${esc(hotel.地點)}${hotel.住宿名稱 ? ' ' + esc(hotel.住宿名稱) : ''} ${statusBadge(hotel.預訂狀態)}` : (date < TRIP.end ? '<span class="muted">未填</span>' : '—')]);
+    if (day?.要先訂的票) sum.push(['要先訂', esc(day.要先訂的票)]);
+    if (day?.['預算(円)']) sum.push(['預算', esc(day['預算(円)']) + ' 円']);
+    if (day?.備註) sum.push(['備註', esc(day.備註)]);
+    return `<div class="card">
+      <div class="day-head">
+        <span class="dayno">${dayNo}</span>
+        <h2>${fmtDay(date)}</h2>
+        ${day?.標題 ? `<span class="title">${esc(day.標題)}</span>` : ''}
+        ${cost ? `<button class="cost link-btn" data-tab="budget">當日花費 ${twd(cost)}</button>` : ''}
+      </div>
+      <dl class="daysum">${sum.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}
+        <div class="act">${day ? rowButtons('每日', day.ID) : addButton('每日', '新增當日摘要', `data-date="${date}"`)}</div>
+      </dl>
+      ${items.length ? items.map((r, i) => `
+        <div class="item ${i ? '' : 'first'}">
+          <div class="time">${esc(r.時間)}</div>
+          <div>
+            <div class="name">${r.類別 ? `<span class="chip ${esc(r.類別)}">${esc(r.類別)}</span>` : ''}${esc(r.項目)}</div>
+            ${r.地點 || r.交通 ? `<div class="meta">${[r.地點, r.交通].filter(Boolean).map(esc).join('｜')}</div>` : ''}
+            ${r.備註 ? `<div class="meta">${linkify(r.備註)}</div>` : ''}
+          </div>
+          <div class="side">
+            ${num(r['費用(円)']) ? yen(num(r['費用(円)'])) + '<br>' : ''}
+            ${statusBadge(r.預訂狀態)} ${goLink(r.連結)}
+            <div>${rowButtons('行程', r.ID)}</div>
+          </div>
+        </div>`).join('') : '<div class="empty">這天還沒有安排</div>'}
+      ${shotsOn(date).length ? `<div class="shotlist"><span class="lbl">📷 今日鏡號</span>${shotsOn(date).map(x =>
+        `<button type="button" class="shot-chip ${isTrue(x.完成) ? 'done' : ''}" data-shotjump="${esc(x.ID)}"><b>${esc(x.鏡號)}</b>${esc(x.主題)}</button>`).join('')}</div>` : ''}
+      ${addButton('行程', '新增這天的行程', `data-date="${date}"`)}
+    </div>`;
+  }).join('');
+}
+
+/* ================= 拍攝 ================= */
+const shotKey = x => { const m = String(x.鏡號 ?? '').match(/(\d+)([a-z]*)/i); return m ? m[1].padStart(3, '0') + m[2] : 'zzz'; };
+const shotsOn = date => rows('拍攝').filter(x => x.日期 === date).sort((a, b) => shotKey(a).localeCompare(shotKey(b)));
+function renderShots() {
+  const all = rows('拍攝'), done = all.filter(x => isTrue(x.完成)).length;
+  const head = `<div class="card"><h2>拍攝進度</h2>
+    <div class="settle-total">${done} / ${all.length}<span>個鏡號已拍</span></div>
+    <div class="progress"><i style="width:${all.length ? Math.round(done / all.length * 100) : 0}%"></i></div>
+    <p class="hint">拍完就勾起來。設定是 Leica V-Lux 4 的起始建議，現場依光線微調；每個點依序拍 全景 → 中景 → 特寫 → 人／動態。</p></div>`;
+  const days = tripDates().map(date => {
+    const list = shotsOn(date);
+    if (!list.length) return '';
+    const inTrip = date >= TRIP.start && date <= TRIP.end;
+    const dayNo = inTrip ? 'Day ' + (Math.round((parseDate(date) - parseDate(TRIP.start)) / 864e5) + 1) : '';
+    const title = rows('每日').find(d => d.日期 === date)?.標題;
+    const field = (k, v, cls = '') => v && String(v).trim() ? `<dt>${k}</dt><dd class="${cls}">${linkify(v)}</dd>` : '';
+    return `<div class="card">
+      <div class="day-head">${dayNo ? `<span class="dayno">${dayNo}</span>` : ''}<h2>${fmtDay(date)}</h2>${title ? `<span class="title">${esc(title)}</span>` : ''}</div>
+      ${list.map(x => `<div class="shot ${isTrue(x.完成) ? 'done' : ''}" id="shot-${esc(x.ID)}">
+        <div class="shot-head"><input type="checkbox" data-shot="${esc(x.ID)}" ${isTrue(x.完成) ? 'checked' : ''} title="拍完打勾">
+          <span class="shot-no">${esc(x.鏡號)}</span>
+          <div class="shot-title">${esc(x.主題)}<span class="when">🕒 ${esc(x.時間)}　📍 ${esc([x.地點, x.機位].filter(Boolean).join('・'))}</span></div></div>
+        <dl>${field('光線', x.光線)}${field('器材', x.器材)}${field('設定', x.設定)}${field('運鏡', x.運鏡)}${field('構圖', x.構圖)}${field('備案', x.備案)}${field('注意', x.注意, 'warn')}</dl>
+        <div class="act">${rowButtons('拍攝', x.ID)}</div>
+      </div>`).join('')}
+      ${addButton('拍攝', '新增這天的鏡號', `data-date="${date}"`)}
+    </div>`;
+  }).join('');
+  const sb = rows('分鏡').slice().sort((a, b) => num(a.段落) - num(b.段落));
+  const board = `<div class="card"><h2>影片分鏡（全片約 14 分鐘）</h2><div class="table-wrap"><table>
+    <thead><tr><th>段落</th><th>長度</th><th>鏡號</th><th>畫面</th><th>運鏡</th><th>聲音／旁白</th><th>剪接重點</th><th></th></tr></thead>
+    <tbody>${sb.map(r => `<tr><td>${esc(r.段落)}　${esc(r.標題)}</td><td>${esc(r.長度)}</td><td>${esc(r.鏡號)}</td><td class="small">${esc(r.畫面)}</td>
+      <td class="small">${esc(r.運鏡)}</td><td class="small">${esc(r.聲音旁白)}</td><td class="small">${esc(r.剪接重點)}</td><td>${rowButtons('分鏡', r.ID)}</td></tr>`).join('')
+      || '<tr><td colspan="8" class="empty">沒有資料</td></tr>'}</tbody></table></div>
+    ${addButton('分鏡', '新增段落')}</div>`;
+  const jp = `<div class="card"><h2>拍攝現場日語</h2><div class="table-wrap"><table>
+    <thead><tr><th>場合</th><th>日語</th><th>讀音</th><th>中文</th><th></th></tr></thead>
+    <tbody>${rows('日語').map(r => `<tr><td>${esc(r.場合)}</td><td class="jp">${esc(r.日語)}</td><td class="small">${esc(r.讀音)}</td>
+      <td class="small">${esc(r.中文)}</td><td>${rowButtons('日語', r.ID)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">沒有資料</td></tr>'}</tbody></table></div>
+    ${addButton('日語', '新增一句')}</div>`;
+  $('#tab-shots').innerHTML = head + days + board + jp;
+}
+
+function renderInfo() {
+  const list = rows('總覽');
+  $('#tab-info').innerHTML = `<div class="card"><div class="kv">${list.map(r => `
+      <div class="k">${esc(r.項目)}</div><div class="v">${esc(r.內容)}</div><div>${rowButtons('總覽', r.ID)}</div>`).join('')}
+    </div>${list.length ? '' : '<div class="empty">沒有資料</div>'}
+    ${addButton('總覽', '新增項目')}
+    <p class="hint">「匯率」這一列是 1 円換多少台幣，「人數」這一列用來算每人花費，結算頁會用到。</p></div>`;
+}
+
+function renderTransport() {
+  const list = rows('交通');
+  $('#tab-transport').innerHTML = `<div class="card"><div class="table-wrap"><table>
+    <thead><tr><th>日期</th><th>區間</th><th>交通工具</th><th>所需時間</th><th>票價說明</th><th>預約</th><th></th><th></th></tr></thead>
+    <tbody>${list.map(r => `<tr>
+      <td>${fmtDay(r.日期)}</td><td>${esc(r.區間)}</td><td>${esc(r.交通工具)}</td><td>${esc(r.所需時間)}</td>
+      <td>${esc(r['票價(円)'])}</td>
+      <td class="small">${linkify(r.預約)}</td><td class="small">${goLink(r.資料來源)}</td><td>${rowButtons('交通', r.ID)}</td>
+    </tr>`).join('') || '<tr><td colspan="8" class="empty">沒有資料</td></tr>'}</tbody>
+    </table></div>
+    ${addButton('交通', '新增交通')}
+    <p class="hint">票價、時刻按「🔗 查詢」看最新資料。要算進花費的車資，記在「結算」頁那一天。</p></div>`;
+}
+
+
+function renderLodging() {
+  const list = sortByDate(rows('住宿'), '入住日');
+  const nights = list.reduce((s, h) => s + num(h.晚數), 0);
+  const total = list.reduce((s, h) => s + num(h['費用(TWD)']), 0);
+  $('#tab-lodging').innerHTML = `<div class="card"><div class="table-wrap"><table>
+    <thead><tr><th>入住</th><th class="num">晚數</th><th>地點／住宿</th><th class="num">費用</th><th>預訂</th><th>確認編號</th><th>入住／退房</th><th>離車站</th><th>備註</th><th></th></tr></thead>
+    <tbody>${list.map(h => `<tr>
+      <td>${fmtDay(h.入住日)}<div class="hint">退房 ${fmtDay(addDays(h.入住日, num(h.晚數) || 1))}</div></td>
+      <td class="num">${esc(h.晚數)}</td>
+      <td>${esc(h.地點)}<div class="hint">${esc(h.住宿名稱) || '名稱未填'}</div></td>
+      <td class="num">${num(h['費用(TWD)']) ? twd(num(h['費用(TWD)'])) : ''}</td>
+      <td>${statusBadge(h.預訂狀態)}</td><td>${esc(h.確認編號)}</td><td>${esc(h.入住退房時間)}</td><td>${esc(h.離車站)}</td>
+      <td class="small">${esc(h.備註)}</td><td>${rowButtons('住宿', h.ID)}</td>
+    </tr>`).join('') || '<tr><td colspan="10" class="empty">沒有資料</td></tr>'}</tbody>
+    ${list.length ? `<tfoot><tr><td>合計</td><td class="num">${nights}</td><td></td><td class="num">${twd(total)}</td><td colspan="6"></td></tr></tfoot>` : ''}
+    </table></div>${addButton('住宿', '新增住宿')}</div>`;
+}
+
+function renderBudget() {
+  const r = rate(), n = people(), list = rows('預算');
+  const groups = ['', ...tripDates()];
+  const total = budgetTotal();
+  const sumYen = list.reduce((s, b) => s + num(b['日本付(円)']), 0);
+  const sumTwd = list.reduce((s, b) => s + num(b['台灣付(TWD)']), 0);
+  const maxDay = Math.max(1, ...groups.map(daySum));
+  const label = d => d ? `${d >= TRIP.start && d <= TRIP.end ? 'Day ' + (Math.round((parseDate(d) - parseDate(TRIP.start)) / 864e5) + 1) + '・' : ''}${fmtDay(d)}` : '全程／出發前';
+  const summary = `<div class="card"><h2>總計</h2>
+    <div class="settle-total">${twd(total)}${n > 1 ? `<span>每人 ${twd(total / n)}（${n} 人）</span>` : ''}</div>
+    <div class="small muted">日本付 ${yen(sumYen)}（× 匯率 ${r}）＋ 台灣付 ${twd(sumTwd)}</div>
+    <div class="day-bars">${groups.map(d => { const v = daySum(d); return `
+      <button type="button" class="day-bar" data-jump="bd-${d || 'all'}"><span>${label(d)}</span><span class="bar"><i style="width:${Math.round(v / maxDay * 100)}%"></i></span><b>${twd(v)}</b></button>`; }).join('')}</div>
+    <p class="hint">金額 ＝ 日本付 × 匯率 ＋ 台灣付。匯率和人數在「總覽」頁改（項目填「匯率」「人數」）。</p></div>`;
+  const dayCards = groups.map(d => {
+    const items = dayBudget(d);
+    const y = items.reduce((s, b) => s + num(b['日本付(円)']), 0), t = items.reduce((s, b) => s + num(b['台灣付(TWD)']), 0);
+    return `<div class="card drop-zone" id="bd-${d || 'all'}" data-drop="${d}"><div class="day-head"><h2>${label(d)}</h2><span class="cost">${twd(y * r + t)}</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>項目</th><th class="num">金額</th><th class="num">日本付</th><th class="num">台灣付</th><th>說明</th><th></th></tr></thead>
+      <tbody>${items.map(b => { const by = num(b['日本付(円)']), bt = num(b['台灣付(TWD)']); return `<tr class="drag-row" draggable="true" data-drag="${esc(b.ID)}">
+        <td><span class="grip edit-only" title="拖到別天">⠿</span>${esc(b.項目)}</td><td class="num"><b>${by || bt ? twd(rowTwd(b)) : '<span class="muted">未填</span>'}</b></td>
+        <td class="num">${by ? yen(by) : ''}</td><td class="num">${bt ? twd(bt) : ''}</td>
+        <td class="small">${linkify(b.說明)}</td><td>${rowButtons('預算', b.ID)}
+          <label class="move edit-only">移到 <select data-move="${esc(b.ID)}">${groups.map(g =>
+            `<option value="${g}" ${g === d ? 'selected' : ''}>${g ? label(g) : '全程／出發前'}</option>`).join('')}</select></label></td></tr>`; }).join('')
+        || '<tr><td colspan="6" class="empty">還沒有項目，可以把別天的項目拖過來</td></tr>'}</tbody>
+      ${items.length ? `<tfoot><tr><td>小計</td><td class="num">${twd(y * r + t)}</td><td class="num">${y ? yen(y) : ''}</td><td class="num">${t ? twd(t) : ''}</td><td colspan="2"></td></tr></tfoot>` : ''}
+    </table></div>${addButton('預算', '新增項目', d ? `data-date="${d}"` : '')}</div>`;
+  }).join('');
+  $('#tab-budget').innerHTML = summary + dayCards;
+}
+
+// 照片：從照片庫選的照片縮成小圖，直接存在試算表那一格（不上傳雲端硬碟）
+const photoSrc = v => String(v);
+// 一則心情可以有多張照片：「照片ID」格裡每張照片一行（data URL 本身沒有換行）
+const photosOf = v => String(v ?? '').split('\n').filter(x => x.startsWith('data:image/'));
+let editPhotos = [];   // 編輯視窗裡的照片：{ src } 已存的、{ file, url } 新選的
+
+async function shrinkImage(file, max, quality) {
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { bmp = await new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => fail(new Error('這個檔案不是可以讀的照片')); i.src = URL.createObjectURL(file); }); }
+  const w = bmp.width, h = bmp.height, k = Math.min(1, max / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', quality);
+}
+
+// 試算表一格最多 5 萬字，小圖控制在 4.5 萬字以內
+async function uploadPhoto(file, limit = 45000) {
+  let max = 640, q = 0.72, out = await shrinkImage(file, max, q);
+  while (out.length > limit && max > 160) {
+    if (q > 0.45) q -= 0.1; else max = Math.round(max * 0.8);
+    out = await shrinkImage(file, max, q);
+  }
+  return out;
+}
+
+function renderEditPhotos() {
+  const box = document.querySelector('#editFields .photo-preview');
+  if (!box) return;
+  box.innerHTML = editPhotos.map((p, i) => `<span class="thumb-wrap"><span class="thumb"><img src="${esc(p.src || p.url)}" alt=""></span>
+    <button type="button" class="thumb-del" data-photo-remove="${i}" title="移除這張" aria-label="移除這張">✕</button></span>`).join('');
+  const n = document.querySelector('#editFields .photo-count');
+  if (n) n.textContent = editPhotos.length ? `共 ${editPhotos.length} 張` : '';
+}
+document.addEventListener('change', e => {
+  const input = e.target.closest('input[data-photo-pick]');
+  if (!input || !input.files.length) return;
+  for (const file of input.files) editPhotos.push({ file, url: URL.createObjectURL(file) });
+  input.value = '';
+  renderEditPhotos();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-photo-remove]');
+  if (!b) return;
+  editPhotos.splice(Number(b.dataset.photoRemove), 1);
+  renderEditPhotos();
+});
+
+document.addEventListener('click', async e => {
+  const del = e.target.closest('[data-delphoto]');
+  if (del) {
+    const j = rows('心情').find(r => String(r.ID) === del.dataset.delphoto);
+    const idx = Number(del.dataset.idx || 0);
+    if (!j) return;
+    const noText = !String(j.文字 ?? '').trim();
+    const rest = photosOf(j.照片ID).filter((_, i) => i !== idx);
+    const gone = noText && !rest.length;
+    if (!confirm(gone ? '刪除這張照片？這則心情只剩這張照片，會整則刪掉。' : '刪除這張照片？其他照片和文字會留著。')) return;
+    try {
+      if (gone) await deleteRow('心情', j.ID); else await saveRow('心情', { ...j, 照片ID: rest.join('\n') });
+      toast('照片已刪除');
+    } catch (err) { toast('刪除失敗：' + err.message, true); }
+    return;
+  }
+  const t = e.target.closest('[data-zoom]');
+  if (t) {
+    const j = rows('心情').find(r => String(r.ID) === t.dataset.zoom);
+    const src = j && photosOf(j.照片ID)[Number(t.dataset.idx || 0)];
+    if (src) { $('#zoomDialog img').src = src; $('#zoomDialog').showModal(); }
+  } else if (e.target.closest('#zoomDialog')) $('#zoomDialog').close();
+});
+
+function renderJournal() {
+  const list = rows('心情');
+  $('#tab-journal').innerHTML = tripDates().map(date => {
+    const notes = sortByTime(list.filter(j => j.日期 === date));
+    const inTrip = date >= TRIP.start && date <= TRIP.end;
+    const dayNo = inTrip ? 'Day ' + (Math.round((parseDate(date) - parseDate(TRIP.start)) / 864e5) + 1) : '';
+    const title = rows('每日').find(d => d.日期 === date)?.標題;
+    return `<div class="card journal-day">
+      <div class="day-head">${dayNo ? `<span class="dayno">${dayNo}</span>` : ''}<h2>${fmtDay(date)}</h2>${title ? `<span class="title">${esc(title)}</span>` : ''}</div>
+      ${notes.map(j => `<div class="note">
+        ${j.時間 ? `<div class="note-time">${esc(j.時間)}</div>` : ''}
+        ${String(j.文字 ?? '').trim() ? `<div class="note-text">${linkify(j.文字)}</div>` : ''}
+        ${photosOf(j.照片ID).length ? `<div class="thumbs">${photosOf(j.照片ID).map((src, i) => `<span class="thumb-wrap"><button type="button" class="thumb" data-zoom="${esc(j.ID)}" data-idx="${i}" title="點開看大圖"><img src="${esc(src)}" alt=""></button><button type="button" class="thumb-del" data-delphoto="${esc(j.ID)}" data-idx="${i}" title="刪除這張照片" aria-label="刪除這張照片">✕</button></span>`).join('')}</div>` : ''}
+        <div class="note-actions">
+          <button type="button" class="icon-btn" data-edit="心情" data-id="${esc(j.ID)}">✏️ 修改</button>
+          <button type="button" class="icon-btn del" data-del="心情" data-id="${esc(j.ID)}">🗑️ 刪除這則</button>
+        </div>
+      </div>`).join('') || '<div class="empty note-empty">還沒有心情小語</div>'}
+      <button class="add-btn" data-add="心情" data-date="${date}">＋ 寫心情／加照片</button>
+    </div>`;
+  }).join('');
+}
+
+function renderEvents() {
+  const list = rows('祭典');
+  $('#tab-events').innerHTML = `<div class="card">${list.map(e => `
+    <div class="event">
+      <div class="name">${esc(e.活動)} <span class="muted small">${esc(e.地點)}</span> ${link(e.資料來源, '來源')} ${rowButtons('祭典', e.ID)}</div>
+      <div class="small">${esc(e.日期與時間)}</div>
+      ${e.對本行程 ? `<div class="small" style="color:var(--navy)">對本行程：${esc(e.對本行程)}</div>` : ''}
+    </div>`).join('') || '<div class="empty">沒有資料</div>'}
+    ${addButton('祭典', '新增活動')}</div>`;
+}
+
+function renderChecklist() {
+  const list = rows('清單');
+  const groups = [...new Set(list.map(c => c.時機 || '其他'))];
+  const qs = rows('待查');
+  $('#tab-checklist').innerHTML = `<div class="card"><h2>出發前清單</h2>${groups.map(g => {
+      const items = list.filter(c => (c.時機 || '其他') === g);
+      return `<div style="margin-top:10px"><h3 class="group-title">${esc(g)}</h3>${items.map((c, i) => `
+        <div class="check ${isTrue(c.完成) ? 'done' : ''} ${i ? '' : 'first'}">
+          <input type="checkbox" data-toggle="${esc(c.ID)}" ${isTrue(c.完成) ? 'checked' : ''} title="標記完成">
+          <div class="text">${esc(c.事項)}${c.備註 ? `<div class="hint">${esc(c.備註)}</div>` : ''}</div>
+          ${rowButtons('清單', c.ID)}
+        </div>`).join('')}</div>`;
+    }).join('') || '<div class="empty">沒有資料</div>'}
+    ${addButton('清單', '新增清單項目')}</div>
+    <div class="card"><h2>查詢連結</h2><div class="table-wrap"><table>
+      <thead><tr><th>項目</th><th>哪一天</th><th>連結</th><th>備註</th><th></th></tr></thead>
+      <tbody>${qs.map(q => `<tr><td>${esc(q.項目)}</td><td>${esc(q.哪一天)}</td>
+        <td>${/^https?:\/\//i.test(String(q.去哪查 ?? '').trim()) ? goLink(String(q.去哪查).trim()) : linkify(q.去哪查)}</td>
+        <td class="small">${linkify(q.結果)}</td><td>${rowButtons('待查', q.ID)}</td></tr>`).join('')
+        || '<tr><td colspan="5" class="empty">沒有資料</td></tr>'}</tbody></table></div>
+    ${addButton('待查', '新增查詢連結')}
+    <p class="hint">出發前按「🔗 查詢」看最新的時刻、票價和營業時間。</p></div>`;
+}
+
+function render() {
+  renderNotice(); renderStats(); renderDays(); renderShots(); renderInfo(); renderTransport();
+  renderLodging(); renderBudget(); renderJournal(); renderEvents(); renderChecklist();
+  renderCountdown(); labelTables();
+}
+
+// 手機版把表格排成卡片：每格加上欄名（data-label）
+function labelTables() {
+  document.querySelectorAll('main table').forEach(table => {
+    const heads = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
+    table.querySelectorAll('tbody tr, tfoot tr').forEach(tr => {
+      let col = 0;
+      [...tr.children].forEach(td => { td.dataset.label = heads[col] || ''; col += td.colSpan || 1; });
+    });
+  });
+}
+
+function renderCountdown() {
+  const today = localISO(new Date());
+  const days = Math.round((parseDate(TRIP.start) - parseDate(today)) / 864e5);
+  const dayNo = Math.round((parseDate(today) - parseDate(TRIP.start)) / 864e5) + 1;
+  $('#countdown').innerHTML = days > 0 ? `<span class="countdown">🍁 出發倒數 <b>${days}</b> 天</span>`
+    : today <= TRIP.end ? `<span class="countdown">🏯 旅行中・Day <b>${dayNo}</b></span>`
+    : `<span class="countdown">旅程完成 🎉</span>`;
+}
+
+/* ================= Edit dialog ================= */
+let editing = null;   // { table, row }
+
+function openEditor(table, row, defaults = {}) {
+  editing = { table, row };
+  editPhotos = [];
+  $('#editTitle').textContent = (row ? '修改' : '新增') + '：' + ({ 預算: '結算項目', 心情: '心情小語', 拍攝: '鏡號', 分鏡: '影片分鏡' }[table] || table);
+  $('#editFields').innerHTML = SCHEMA[table].map(f => {
+    const v = row ? (row[f.key] ?? '') : (defaults[f.key] ?? f.def ?? '');
+    const req = f.required ? 'required' : '';
+    const name = `name="${esc(f.key)}"`;
+    let input;
+    if (f.type === 'select') {
+      const opts = f.options.includes(v) || v === '' ? f.options : [...f.options, v];
+      input = `<select ${name}>${opts.map(o => `<option value="${esc(o)}" ${o === v ? 'selected' : ''}>${o ? esc(o) : '（未設定）'}</option>`).join('')}</select>`;
+    } else if (f.type === 'textarea') {
+      input = `<textarea ${name} ${req}>${esc(v)}</textarea>`;
+    } else if (f.type === 'checkbox') {
+      return `<label class="checkbox"><input type="checkbox" ${name} ${isTrue(v) ? 'checked' : ''}> ${esc(f.key)}</label>`;
+    } else if (f.type === 'photo') {
+      return `<div class="wide photo-field"><div class="photo-label">${esc(f.label || f.key)}</div>
+        <div class="photo-preview"></div>
+        <div class="photo-actions">
+          <label class="ghost pick">🖼️ 選照片（可多張）<input type="file" accept="image/*" multiple data-photo-pick hidden></label>
+          <span class="photo-count"></span>
+        </div></div>`;
+    } else {
+      const id = 'dl-' + table + '-' + f.key;
+      const list = f.list ? `list="${esc(id)}"` : '';
+      const dl = f.list ? `<datalist id="${esc(id)}">${f.list.map(o => `<option value="${esc(o)}">`).join('')}</datalist>` : '';
+      const step = f.type === 'number' ? 'step="any" min="0"' : '';
+      input = `<input type="${f.type}" ${name} value="${esc(v)}" ${req} ${list} ${step} placeholder="${esc(f.placeholder || '')}">${dl}`;
+    }
+    return `<label class="${f.wide ? 'wide' : ''}">${esc(f.key)}${f.required ? ' *' : ''}${input}</label>`;
+  }).join('');
+  if (table === '心情') { editPhotos = photosOf(row?.照片ID).map(src => ({ src })); renderEditPhotos(); }
+  $('#editDialog').showModal();
+  $('#editFields').querySelector('input:not([type=checkbox]), textarea, select')?.focus();
+}
+
+$('#editForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const { table, row } = editing;
+  const out = { ...(row || {}) };
+  SCHEMA[table].forEach(f => {
+    const el = e.target.elements[f.key];
+    if (f.type === 'checkbox') out[f.key] = el.checked;
+    else if (f.type === 'photo') { /* 照片在下面處理 */ }
+    else if (f.type === 'number') out[f.key] = el.value === '' ? '' : Number(el.value);
+    else out[f.key] = el.value.trim();
+  });
+  const btn = e.target.querySelector('[type=submit]');
+  btn.disabled = true;
+  try {
+    if (table === '心情') {
+      if (!String(out.文字 ?? '').trim() && !editPhotos.length) throw new Error('請寫一點文字或選照片');
+      // 連試算表時一格最多 5 萬字，所有照片一起分；單機版每張都可到 4.5 萬字
+      const kept = editPhotos.filter(p => p.src).reduce((n, p) => n + p.src.length + 1, 0);
+      const fresh = editPhotos.filter(p => p.file).length;
+      const each = cloud() ? Math.floor((45000 - kept) / Math.max(1, fresh)) : 45000;
+      if (fresh && each < 6000) throw new Error('這則照片太多，試算表一格放不下，請分成兩則心情');
+      const srcs = [];
+      for (const p of editPhotos) srcs.push(p.src || await uploadPhoto(p.file, each));
+      out.照片ID = srcs.join('\n');
+    }
+    await saveRow(table, out);
+    $('#editDialog').close();
+    toast(cloud() ? '已儲存到試算表' : '已儲存（本機）');
+  } catch (err) {
+    toast('儲存失敗：' + err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+$('#editCancel').addEventListener('click', () => $('#editDialog').close());
+
+/* ================= Clicks ================= */
+const TAB_NAMES = ['info', 'overview', 'shots', 'transport', 'lodging', 'budget', 'journal', 'events', 'checklist'];
+const TAB_TITLES = { overview: '全行程', info: '總覽', shots: '拍攝計畫', transport: '交通', lodging: '住宿',
+  budget: '每日結算', journal: '心情小語', events: '季節與祭典', checklist: '清單' };
+function showTab(name) {
+  $('#pageTitle').textContent = TAB_TITLES[name] || '';
+  $('#pageTitle').classList.toggle('hide', name === 'overview');
+  window.scrollTo(0, 0);
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelector(`nav button[data-tab="${name}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'tab-' + name);
+  history.replaceState(null, '', '#' + name);
+}
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button, input[type=checkbox]');
+  if (!t || t.closest('dialog')) return;
+  const d = t.dataset;
+  if (d.add) {
+    const defaults = {};
+    if (d.date) defaults[d.add === '住宿' ? '入住日' : '日期'] = d.date;
+    if (d.add === '住宿' && !d.date) defaults.入住日 = TRIP.start;
+    openEditor(d.add, null, defaults);
+  } else if (d.edit) {
+    const row = rows(d.edit).find(r => String(r.ID) === d.id);
+    if (row) openEditor(d.edit, row);
+  } else if (d.del) {
+    const row = rows(d.del).find(r => String(r.ID) === d.id);
+    const label = row ? ((row.鏡號 ? row.鏡號 + ' ' + row.主題 : '') || row.項目 || row.文字 || row.日語 || row.標題 || row.區間 || row.地點 || row.活動 || row.事項 || '') : '';
+    if (!confirm(`刪除這筆「${d.del}」資料？\n${label}`)) return;
+    try { await deleteRow(d.del, d.id); toast('已刪除'); } catch (err) { toast('刪除失敗：' + err.message, true); }
+  } else if (d.toggle) {
+    const row = rows('清單').find(r => String(r.ID) === d.toggle);
+    if (!row) return;
+    try { await saveRow('清單', { ...row, 完成: t.checked }); }
+    catch (err) { t.checked = !t.checked; toast('更新失敗：' + err.message, true); }
+  } else if (d.shot) {
+    const row = rows('拍攝').find(r => String(r.ID) === d.shot);
+    if (!row) return;
+    try { await saveRow('拍攝', { ...row, 完成: t.checked }); }
+    catch (err) { t.checked = !t.checked; toast('更新失敗：' + err.message, true); }
+  } else if (d.shotjump) {
+    showTab('shots');
+    document.getElementById('shot-' + d.shotjump)?.scrollIntoView({ block: 'start' });
+  } else if (d.import) {
+    if (!confirm('把內建的岡山行程寫進試算表？（只寫進空的工作表，已有資料的不動）')) return;
+    try { await api({ action: 'import', tables: SEED }); toast('已寫入試算表'); await loadData(); }
+    catch (err) { toast('寫入失敗：' + err.message, true); }
+  } else if (d.jump) {
+    document.getElementById(d.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else if (d.tab) {
+    showTab(d.tab);
+  }
+});
+
+$('#btnEdit').addEventListener('click', () => {
+  const on = document.body.classList.toggle('editing');
+  $('#btnEdit').classList.toggle('on', on);
+  $('#btnEdit .lb').textContent = on ? '完成編輯' : '編輯';
+});
+$('#btnRefresh').addEventListener('click', loadData);
+$('#btnPrint').addEventListener('click', () => window.print());
+
+/* ================= 每日結算：把項目移到別天 ================= */
+async function moveBudget(id, date) {
+  const row = rows('預算').find(r => String(r.ID) === String(id));
+  if (!row || (ISO.test(row.日期) ? row.日期 : '') === date) return;
+  const y = window.scrollY;
+  try {
+    await saveRow('預算', { ...row, 日期: date });
+    window.scrollTo(0, y);
+    toast(`已移到 ${date ? fmtDay(date).replace(/<[^>]+>/g, '') : '全程／出發前'}`);
+  } catch (err) { toast('移動失敗：' + err.message, true); render(); }
+}
+document.addEventListener('change', e => {
+  const sel = e.target.closest('select[data-move]');
+  if (sel) moveBudget(sel.dataset.move, sel.value);
+});
+// 電腦：編輯模式下用滑鼠拖拉；手機用每列的「移到」選單
+let dragId = null;
+document.addEventListener('dragstart', e => {
+  const tr = e.target.closest?.('[data-drag]');
+  if (!tr || !document.body.classList.contains('editing')) { if (tr) e.preventDefault(); return; }
+  dragId = tr.dataset.drag; tr.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId);
+});
+document.addEventListener('dragend', e => {
+  e.target.closest?.('[data-drag]')?.classList.remove('dragging');
+  document.querySelectorAll('.drop-zone.over').forEach(z => z.classList.remove('over'));
+});
+document.addEventListener('dragover', e => {
+  const zone = dragId && e.target.closest?.('.drop-zone');
+  if (!zone) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+  document.querySelectorAll('.drop-zone.over').forEach(z => z !== zone && z.classList.remove('over'));
+  zone.classList.add('over');
+});
+document.addEventListener('drop', e => {
+  const zone = dragId && e.target.closest?.('.drop-zone');
+  if (!zone) return;
+  e.preventDefault(); zone.classList.remove('over');
+  const id = dragId; dragId = null;
+  moveBudget(id, zone.dataset.drop || '');
+});
+
+/* ================= Settings ================= */
+$('#btnSettings').addEventListener('click', () => {
+  const f = $('#settingsForm');
+  f.url.value = cfg.url; f.token.value = cfg.token;
+  $('#sheetLink').innerHTML = sheetUrl ? link(sheetUrl, '在 Google 試算表中開啟') : '';
+  $('#settingsDialog').showModal();
+});
+$('#settingsCancel').addEventListener('click', () => $('#settingsDialog').close());
+$('#settingsForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const url = e.target.url.value.trim(), token = e.target.token.value.trim();
+  if (url && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) {
+    toast('網址應該是 https://script.google.com/…/exec', true); return;
+  }
+  if (url && !token) { toast('請填存取金鑰', true); return; }
+  cfg = { url, token }; lsSet(LS_CFG, cfg);
+  $('#settingsDialog').close();
+  if (cloud()) await loadData();
+  else { sheetUrl = ''; setStatus('本機模式'); render(); toast('已切換為本機模式'); }
+});
+
+/* ================= Excel export ================= */
+function loadSheetJS() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    s.onload = ok; s.onerror = () => fail(new Error('無法下載 Excel 元件，請確認有網路'));
+    document.head.appendChild(s);
+  });
+}
+
+function sheetFrom(objs, widths) {
+  const ws = XLSX.utils.json_to_sheet(objs);
+  if (widths) ws['!cols'] = widths.map(w => ({ wch: w }));
+  return ws;
+}
+const blank = v => (num(v) ? num(v) : '');
+const pick = (table, skip = ['ID']) => rows(table).map(r =>
+  Object.fromEntries(SCHEMA[table].map(f => f.key).filter(k => !skip.includes(k)).map(k => [k, r[k] ?? ''])));
+
+$('#btnExcel').addEventListener('click', async () => {
+  try { await loadSheetJS(); } catch (err) { toast(err.message, true); return; }
+  const wb = XLSX.utils.book_new();
+  const add = (ws, name) => XLSX.utils.book_append_sheet(wb, ws, name);
+
+  add(sheetFrom(rows('總覽').map(r => ({ 項目: r.項目, 內容: r.內容 })), [16, 100]), '總覽');
+
+  add(sheetFrom(sortByDate(rows('每日'), '日期').map(d => ({
+    日期: d.日期, 星期: ISO.test(d.日期) ? WEEK[parseDate(d.日期).getDay()] : '', 標題: d.標題, 上午: d.上午, 下午: d.下午, 晚上: d.晚上,
+    住宿: d.住宿, 交通方式: d.交通方式, 要先訂的票: d.要先訂的票, '預算(円)': d['預算(円)'], 備註: d.備註,
+  })), [11, 5, 16, 36, 36, 36, 16, 20, 30, 18, 30]), '每日行程');
+
+  const hourly = [];
+  tripDates().forEach(date => sortByTime(rows('行程').filter(r => r.日期 === date)).forEach(r => hourly.push({
+    日期: date, 星期: WEEK[parseDate(date).getDay()], 時間: r.時間, 類別: r.類別, 項目: r.項目, 地點: r.地點, 交通: r.交通,
+    '費用(円)': blank(r['費用(円)']), 預訂狀態: r.預訂狀態, 備註: r.備註, 連結: r.連結,
+  })));
+  add(sheetFrom(hourly, [11, 5, 8, 6, 30, 24, 26, 9, 9, 50, 24]), '逐時行程');
+
+  add(sheetFrom(pick('交通'), [11, 28, 22, 16, 18, 30, 10, 10, 40]), '交通');
+  const hotels = sortByDate(rows('住宿'), '入住日');
+  const wsH = sheetFrom(hotels.map(h => ({
+    入住日: h.入住日, 退房日: addDays(h.入住日, num(h.晚數) || 1), 晚數: num(h.晚數), 地點: h.地點, 住宿名稱: h.住宿名稱,
+    '費用(TWD)': blank(h['費用(TWD)']), 預訂狀態: h.預訂狀態, 確認編號: h.確認編號, 入住退房時間: h.入住退房時間, 離車站: h.離車站, 備註: h.備註,
+  })), [11, 11, 5, 10, 22, 10, 9, 12, 12, 10, 36]);
+  if (hotels.length) {
+    const last = hotels.length + 1;
+    XLSX.utils.sheet_add_aoa(wsH, [['合計', '', { f: `SUM(C2:C${last})` }, '', '', { f: `SUM(F2:F${last})` }]], { origin: 'A' + (last + 1) });
+  }
+  add(wsH, '住宿');
+
+  add(sheetFrom(pick('祭典'), [22, 22, 50, 50, 40]), '季節與祭典');
+
+  // 每日結算 with live formulas: 金額 = 日本付 × 匯率 + 台灣付
+  const bDates = [...new Set(['', ...tripDates(), ...rows('預算').map(b => ISO.test(b.日期) ? b.日期 : '')])].sort();
+  const budget = bDates.flatMap(d => dayBudget(d).map(b => ({ ...b, 日期: d }))), n = budget.length, rateRow = n + 4;
+  const aoa = [['日期', '項目', '金額(TWD)', '日本付(円)', '台灣付(TWD)', '說明']];
+  budget.forEach((b, i) => aoa.push([b.日期 || '全程／出發前', b.項目, { f: `ROUND(D${i + 2}*$C$${rateRow},0)+E${i + 2}` },
+    blank(b['日本付(円)']), blank(b['台灣付(TWD)']), b.說明]));
+  aoa.push(['', '總計', { f: `SUM(C2:C${n + 1})` }, { f: `SUM(D2:D${n + 1})` }, { f: `SUM(E2:E${n + 1})` }, '']);
+  aoa.push([]);
+  aoa.push(['', '匯率（1 円＝台幣）', rate()]);
+  const wsB = XLSX.utils.aoa_to_sheet(aoa);
+  wsB['!cols'] = [12, 30, 12, 12, 12, 50].map(w => ({ wch: w }));
+  add(wsB, '每日結算');
+
+  add(sheetFrom(sortByDate(rows('心情'), '日期').map(j => ({ 日期: j.日期, 時間: j.時間, 文字: j.文字,
+    照片: photosOf(j.照片ID).length ? photosOf(j.照片ID).length + ' 張（在網頁上看）' : '' })), [11, 7, 60, 16]), '心情小語');
+  add(sheetFrom(rows('拍攝').slice().sort((a, b) => shotKey(a).localeCompare(shotKey(b))).map(x => ({ 鏡號: x.鏡號, 日期: x.日期, 時間: x.時間,
+    地點: x.地點, 機位: x.機位, 主題: x.主題, 光線: x.光線, 器材: x.器材, 設定: x.設定, 運鏡: x.運鏡, 構圖: x.構圖, 備案: x.備案, 注意: x.注意,
+    完成: isTrue(x.完成) ? '✓' : '' })), [6, 11, 16, 12, 22, 30, 24, 22, 28, 24, 24, 20, 30, 5]), '拍攝計畫');
+  add(sheetFrom(pick('分鏡'), [5, 6, 14, 12, 40, 18, 40, 24]), '影片分鏡');
+  add(sheetFrom(pick('日語'), [16, 36, 36, 30]), '日語');
+  add(sheetFrom(rows('清單').map(c => ({ 時機: c.時機, 事項: c.事項, 完成: isTrue(c.完成) ? '✓' : '', 備註: c.備註 })), [14, 60, 6, 36]), '出發前清單');
+  add(sheetFrom(pick('待查'), [50, 12, 60, 40]), '查詢連結');
+
+  XLSX.writeFile(wb, `${TRIP.title}_${TRIP.start.slice(0, 7)}.xlsx`);
+  toast('已匯出 Excel');
+});
+
+/* ================= Falling leaves ================= */
+(function leaves() {
+  const c = document.getElementById('snow');
+  if (!c || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const g = c.getContext('2d');
+  let W, H, list = [];
+  const size = () => {
+    const r = devicePixelRatio || 1;
+    W = innerWidth; H = innerHeight; c.width = W * r; c.height = H * r; g.setTransform(r, 0, 0, r, 0, 0);
+    const n = Math.round(Math.min(18, W * H / 45000));
+    list = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, s: 12 + Math.random() * 12,
+      v: .35 + Math.random() * .6, d: Math.random() * 6.28, a: Math.random() * 6.28, spin: (Math.random() - .5) * .03,
+      ch: Math.random() < .65 ? '🍁' : '🍂' }));
+  };
+  size(); addEventListener('resize', size);
+  const tick = () => {
+    if (!document.hidden) {
+      g.clearRect(0, 0, W, H);
+      g.globalAlpha = .42; g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (const f of list) {
+        f.y += f.v; f.d += .012; f.x += Math.sin(f.d) * .7; f.a += f.spin;
+        if (f.y > H + 20) { f.y = -20; f.x = Math.random() * W; }
+        g.save(); g.translate(f.x, f.y); g.rotate(f.a); g.font = f.s + 'px sans-serif'; g.fillText(f.ch, 0, 0); g.restore();
+      }
+    }
+    requestAnimationFrame(tick);
+  };
+  tick();
+})();
+
+/* ================= Start ================= */
+let scrolled = false;
+addEventListener('scroll', () => {
+  const y = window.scrollY;
+  if (!scrolled && y > 90) { scrolled = true; document.body.classList.add('scrolled'); }
+  else if (scrolled && y < 10) { scrolled = false; document.body.classList.remove('scrolled'); }
+}, { passive: true });
+const startTab = location.hash.slice(1);
+showTab(TAB_NAMES.includes(startTab) ? startTab : 'info');
+loadData();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
