@@ -117,6 +117,34 @@
   .map-alt { margin-top: 6px; font-size: 13px; color: var(--muted); background: var(--navy-soft); border-radius: 12px; padding: 8px 12px; }
   @media (prefers-reduced-motion: reduce) { .region .route { animation: none; } }
 
+  .zoom-wrap { position: relative; margin: 4px 0 8px; }
+  svg.zoom { width: 100%; height: 300px; display: block; border-radius: 16px; touch-action: none; cursor: grab;
+             background: linear-gradient(180deg, #f4f9ff 0%, #eaf3fb 100%); user-select: none; -webkit-user-select: none; }
+  svg.zoom .town circle { fill: #b8c8d8; stroke: #fff; stroke-width: 2; }
+  svg.zoom .town.on circle { fill: var(--navy); }
+  svg.zoom .town text { font-size: 11px; fill: #6a7884; font-weight: 600; }
+  svg.zoom .town.on text { fill: var(--navy); font-size: 12.5px; font-weight: 800; }
+  svg.zoom .route { fill: none; stroke: var(--accent); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 7 6; }
+  svg.zoom .opt { fill: none; stroke: var(--sky); stroke-width: 2.4; stroke-dasharray: 3 5; stroke-linecap: round; }
+  svg.zoom .pt circle { stroke: #fff; stroke-width: 2; fill: var(--sky); }
+  svg.zoom .pt.food circle { fill: var(--sand); }
+  svg.zoom .pt.ride circle { fill: var(--accent); }
+  svg.zoom .pt.hotel circle { fill: #9b6fd0; }
+  svg.zoom .pt.opt circle { fill: #fff; stroke: var(--sky); stroke-dasharray: 3 2; }
+  svg.zoom .pt .num { font-size: 10.5px; font-weight: 800; fill: #fff; text-anchor: middle; }
+  svg.zoom .pt.opt .num { fill: var(--sky); }
+  svg.zoom .lbl { font-size: 12px; font-weight: 700; fill: #22303a; paint-order: stroke; stroke: rgba(255,255,255,.9); stroke-width: 3.5px; }
+  svg.zoom .scale path { stroke: #6a7884; stroke-width: 2; }
+  svg.zoom .scale text { font-size: 10px; fill: #6a7884; }
+  .zoom-btns { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .zoom-btns button { width: 34px; height: 34px; border-radius: 12px; border: none; background: rgba(255,255,255,.92);
+                      box-shadow: 0 2px 6px rgba(0,0,0,.12); font-size: 18px; font-weight: 800; color: var(--navy); cursor: pointer; }
+  .zoom-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .zoom-chips button { border: 1px solid #d6e4f2; background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--navy); cursor: pointer; }
+  .stop[data-go] { cursor: pointer; }
+  .stop .no { display: inline-block; min-width: 20px; height: 20px; line-height: 20px; border-radius: 10px; background: var(--navy-soft);
+              color: var(--navy); font-size: 11px; text-align: center; margin-right: 6px; vertical-align: 1px; }
+
   /* ---------- Tabs (top on desktop, bottom bar on phones) ---------- */
   .topbar { position: sticky; top: 0; z-index: 6; }
   header, header h1, .toolbar { transition: padding .2s, font-size .2s, margin .2s; }
@@ -937,25 +965,70 @@ function renderJournal() {
 }
 
 
-/* ================= 每日路線簡圖 ================= */
-// 地名 → 所在地區（簡圖上的點）。比對「項目＋地點」，先比對到的優先。
+/* ================= 每日路線簡圖（可縮放） ================= */
+// 地區名稱：縮小時顯示的大字
 const MAP_TOWNS = {
   中部機場: [34.858, 136.805], 名古屋: [35.170, 136.882], 犬山: [35.388, 136.939], 吉卜力公園: [35.172, 137.087],
   下呂: [35.805, 137.244], 高山: [36.141, 137.252], 白川鄉: [36.258, 136.906], 平湯: [36.188, 137.560], 新穗高: [36.287, 137.577],
 };
-const MAP_RULES = [
-  [/中部機場|中部國際機場|IT70|μ-SKY.*機場|名古屋→中部/, '中部機場'], [/新穗高|西穗高/, '新穗高'], [/平湯/, '平湯'],
-  [/白川鄉|荻町|合掌村散步|和田家|明善寺|城山天守閣/, '白川鄉'], [/犬山/, '犬山'], [/吉卜力|愛・地球博/, '吉卜力公園'],
-  [/下呂/, '下呂'], [/高山|飛騨之里|宮川|三町|中橋|陣屋|酒藏/, '高山'],
-  [/名古屋|名駅|大須|榮|磁浮|金城ふ頭/, '名古屋'],
+// 景點、餐廳、車站的大約位置（緯度、經度）。比對「項目＋地點」，越前面越優先。
+const PLACES = [
+  ['中部機場', /中部機場|中部國際機場/, 34.8584, 136.8054],
+  ['名鐵名古屋站', /名鐵名古屋/, 35.1685, 136.8838],
+  ['名古屋城', /名古屋城/, 35.1856, 136.8992],
+  ['大須', /大須/, 35.1594, 136.9010],
+  ['名古屋站', /名古屋站|名駅/, 35.1709, 136.8815],
+  ['榮', /榮/, 35.1700, 136.9086],
+  ['吉卜力公園', /吉卜力|愛・地球博/, 35.1720, 137.0870],
+  ['犬山城', /犬山/, 35.3883, 136.9393],
+  ['磁浮・鐵道館', /磁浮|金城ふ頭/, 35.0425, 136.8475],
+  ['高山濃飛巴士中心', /濃飛巴士中心/, 36.1404, 137.2498],
+  ['宮川朝市', /宮川朝市/, 36.1451, 137.2595],
+  ['陣屋前朝市', /陣屋前朝市/, 36.1398, 137.2584],
+  ['高山陣屋', /陣屋/, 36.1391, 137.2577],
+  ['三町古街', /三町|古い町並/, 36.1414, 137.2603],
+  ['酒藏', /酒藏|平瀬/, 36.1426, 137.2611],
+  ['中橋', /中橋/, 36.1389, 137.2600],
+  ['飛騨之里', /飛騨之里/, 36.1355, 137.2367],
+  ['白川鄉巴士站', /白川鄉巴士站/, 36.2554, 136.9050],
+  ['和田家', /和田家/, 36.2599, 136.9071],
+  ['城山展望台', /城山天守閣/, 36.2627, 136.9078],
+  ['明善寺', /明善寺/, 36.2579, 136.9083],
+  ['荻町合掌村', /荻町|合掌村散步|合掌村內/, 36.2577, 136.9064],
+  ['西穗高口站', /西穗高口|山頂展望台/, 36.2830, 137.6095],
+  ['新穗高溫泉站', /新穗高/, 36.2867, 137.5755],
+  ['平湯溫泉', /平湯/, 36.1888, 137.5608],
+  ['下呂溫泉合掌村', /下呂溫泉合掌村|下呂市森/, 35.8128, 137.2508],
+  ['溫泉寺', /溫泉寺/, 35.8085, 137.2470],
+  ['下呂大橋', /下呂大橋/, 35.8044, 137.2443],
+  ['下呂溫泉街', /溫泉街/, 35.8063, 137.2452],
+  ['下呂站', /下呂/, 35.8053, 137.2440],
+  ['高山站', /高山站|高山/, 36.1408, 137.2507],
+  ['荻町合掌村', /白川鄉/, 36.2577, 136.9064],
+  ['名古屋站', /名古屋/, 35.1709, 136.8815],
 ];
-const townOf = r => { const t = `${r.項目 || ''} ${r.地點 || ''}`; return (MAP_RULES.find(([re]) => re.test(t)) || [])[1] || ''; };
-// 交通列：「項目」或「地點」寫成「A→B」時，取出起點與終點
-const moveEnds = r => {
-  const src = [r.項目, r.地點].map(x => String(x || '')).find(x => x.includes('→'));
-  if (!src) return [townOf(r)];
-  const parts = src.split('→'), find = t => (MAP_RULES.find(([re]) => re.test(t)) || [])[1] || '';
-  return [find(parts[0]), find(parts[parts.length - 1])];
+// 飯店位置是大約的（依飯店名稱判斷）
+const HOTEL_POS = [[/comfort|舒適/i, 35.1697, 136.8786], [/chinsun|高山/i, 36.1420, 137.2490],
+  [/大江戶|大江戸|下呂/, 35.8040, 137.2425], [/納屋橋|名古屋/, 35.1683, 136.8930]];
+const MAP_LAT0 = 35.7, KM_LON = 111.32 * Math.cos(MAP_LAT0 * Math.PI / 180), KM_LAT = 110.57;
+const toKm = (lat, lon) => [(lon - 136.9) * KM_LON, (MAP_LAT0 - lat) * KM_LAT];
+const findPlace = text => { const p = PLACES.find(([, re]) => re.test(text)); return p ? { name: p[0], km: toKm(p[2], p[3]) } : null; };
+const placeOfRow = r => {
+  const arrow = [r.地點, r.項目].map(x => String(x || '')).find(x => x.includes('→'));
+  // 「地點」寫的是具體地方（沒有箭頭）就用它，例如巴士站；否則用箭頭的起點
+  const loc = String(r.地點 || '');
+  const all = `${r.項目 || ''} ${r.地點 || ''}`;
+  if (!arrow) return findPlace(all);
+  return (!loc.includes('→') && findPlace(loc)) || findPlace(arrow.split('→')[0]) || findPlace(all);
+};
+const destOfRow = r => {
+  const arrow = [r.地點, r.項目].map(x => String(x || '')).find(x => x.includes('→'));
+  return arrow ? findPlace(arrow.split('→').pop()) : null;
+};
+const hotelPlace = h => {
+  if (!h) return null;
+  const name = hotelName(h), hit = HOTEL_POS.find(([re]) => re.test(name)) || HOTEL_POS.find(([re]) => re.test(h.地點));
+  return hit ? { name: '🏨 ' + name, km: toKm(hit[1], hit[2]), hotel: true } : null;
 };
 const modeIcon = r => {
   const t = `${r.項目 || ''} ${r.交通 || ''}`;
@@ -967,30 +1040,107 @@ const hotelName = h => {
   if (!h) return '';
   if (String(h.住宿名稱 || '').trim()) return h.住宿名稱;
   const plan = String(rows('總覽').find(r => r.項目 === '住宿安排')?.內容 || '');
-  const m = [...plan.matchAll(/(\S+?)\s*\d+\s*晚\s*[（(]([^）)]+)[）)]/g)].find(x => String(h.地點).includes(x[1]) || x[1].includes(h.地點));
-  return m ? m[2] : h.地點;
+  const same = x => String(h.地點).includes(x[1]) || x[1].includes(h.地點);
+  // 同一個地方住兩次（例如名古屋），依入住先後對應第幾個
+  const nth = sortByDate(rows('住宿').filter(x => x.地點 === h.地點), '入住日').findIndex(x => x.ID === h.ID);
+  const m = [...plan.matchAll(/(\S+?)\s*\d+\s*晚\s*[（(]([^）)]+)[）)]/g)].filter(same);
+  return (m[Math.max(0, nth)] || m[0])?.[2] || h.地點;
 };
-const mapTownOfHotel = h => h ? ((MAP_RULES.find(([re]) => re.test(h.地點)) || [])[1] || '') : '';
+const isOptional = r => /若有票|方案\s*[A-ZＡ-Ｚ]|依選的方案|三選一/.test(r.項目 || '');
 
-function regionSvg(route, hotelTown, opts = []) {
-  const W = 340, H = 250, P = (lat, lon) => [16 + (lon - 136.74) / 0.92 * (W - 60), 14 + (36.36 - lat) / 1.6 * (H - 34)];
-  const pts = route.map(t => P(...MAP_TOWNS[t]));
-  const on = new Set([...route, ...opts]);
-  const towns = Object.entries(MAP_TOWNS).map(([n, ll]) => {
-    const [x, y] = P(...ll); const right = x < W - 70;
-    return `<g class="town ${on.has(n) ? 'on' : ''}">
-      <circle cx="${x}" cy="${y}" r="${on.has(n) ? 6 : 4}" fill="${on.has(n) ? '#2b5c8a' : '#b8c8d8'}" stroke="#fff" stroke-width="2"/>
-      ${n === hotelTown ? `<text x="${x - 9}" y="${y - 9}" style="font-size:15px">🏨</text>` : ''}
-      ${n === '新穗高' ? `<text x="${x}" y="${y - 10}" text-anchor="middle">${n}</text>`
-        : `<text x="${right ? x + 9 : x - 9}" y="${y + 4}" text-anchor="${right ? 'start' : 'end'}">${n}</text>`}</g>`;
-  }).join('');
-  const mtn = [[250, 48], [272, 40], [292, 52], [212, 80]].map(([x, y]) =>
-    `<path d="M${x - 16} ${y + 14} L${x} ${y - 10} L${x + 16} ${y + 14} Z" fill="#dbe6f1"/><path d="M${x - 6} ${y - 1} L${x} ${y - 10} L${x + 6} ${y - 1} Z" fill="#fff"/>`).join('');
-  const path = pts.length > 1 ? `<path class="route" d="M${pts.map(p => p.join(' ')).join(' L')}"/>` : '';
-  const base = route[0] && P(...MAP_TOWNS[route[0]]);
-  const branches = base ? opts.map(t => `<path class="opt" d="M${base.join(' ')} L${P(...MAP_TOWNS[t]).join(' ')}"/>`).join('') : '';
-  return `<svg class="region" viewBox="0 0 ${W} ${H}" role="img" aria-label="路線：${route.join('→')}">${mtn}
-    <text x="${W - 12}" y="${H - 10}" text-anchor="end" style="font-size:10px;fill:#9aaabb">北↑（示意，非比例尺）</text>${branches}${path}${towns}</svg>`;
+// 每天的地圖資料：點（有編號）、路線、可選行程
+const mapDays = {};   // date → { pts, route, opts, view, k, cx, cy, fitted }
+function buildDay(date, plan, lastNight, tonight) {
+  const pts = [], route = [], opts = [];
+  const add = (p, extra) => { if (!p) return null; const q = { ...p, ...extra }; pts.push(q); return q; };
+  const start = hotelPlace(lastNight); if (start) { add(start, { kind: 'hotel' }); route.push(start.km); }
+  const nums = new Map();
+  plan.forEach((r, i) => {
+    const opt = isOptional(r);
+    const p = r.類別 === '住宿' ? (hotelPlace(tonight) || hotelPlace(lastNight) || placeOfRow(r)) : placeOfRow(r);
+    if (!p) return;
+    const kind = r.類別 === '交通' ? 'ride' : r.類別 === '餐飲' ? 'food' : r.類別 === '住宿' ? 'hotel' : 'sight';
+    const label = r.類別 === '住宿' ? p.name : r.類別 === '交通' ? `${modeIcon(r)} ${p.name}` : String(r.項目).replace(/^（若有票）|^方案\s*\S：/, '').split('：').pop();
+    const q = add(p, { kind, opt, n: i + 1, label: (l => l.length > 9 ? l.slice(0, 9) + '…' : l)(label.replace(/（[^）]*）|\([^)]*\)/g, '').trim()) });
+    nums.set(i, q.n);
+    if (opt) opts.push(q.km); else route.push(q.km);
+    if (r.類別 === '交通' && !opt) { const d = destOfRow(r); if (d) route.push(d.km); }
+  });
+  const end = hotelPlace(tonight); if (end) { add(end, { kind: 'hotel', label: end.name }); route.push(end.km); }
+  return { pts, route, opts, nums };
+}
+
+function fitView(st, w, h, which) {
+  const list = which || [...st.route, ...st.opts];
+  if (!list.length) list.push(toKm(...MAP_TOWNS.名古屋));
+  const xs = list.map(p => p[0]), ys = list.map(p => p[1]);
+  const sx = Math.max(...xs) - Math.min(...xs), sy = Math.max(...ys) - Math.min(...ys);
+  st.cx = (Math.max(...xs) + Math.min(...xs)) / 2; st.cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  // 名稱寫在點的右邊，所以右邊多留一些空間
+  st.k = Math.max(1.2, Math.min(260, Math.min((w - 150) / Math.max(sx, .3), (h - 70) / Math.max(sy, .3))));
+  st.cx += 45 / st.k;
+}
+
+function drawMap(date) {
+  const st = mapDays[date], svg = document.querySelector(`#map-${date} svg.zoom`);
+  if (!st || !svg) return;
+  const w = svg.clientWidth, h = svg.clientHeight;
+  if (!w) return;
+  if (!st.fitted) { fitView(st, w, h); st.fitted = true; }
+  const S = ([x, y]) => [w / 2 + (x - st.cx) * st.k, h / 2 + (y - st.cy) * st.k];
+  const k = st.k, out = [];
+  // 裝飾：北阿爾卑斯雪山（縮小時才畫）
+  if (k < 40) [[36.33, 137.74], [36.25, 137.72], [36.40, 137.78], [36.12, 137.68]].forEach(([la, lo]) => {
+    const [x, y] = S(toKm(la, lo));
+    out.push(`<path d="M${x - 15} ${y + 12} L${x} ${y - 10} L${x + 15} ${y + 12} Z" fill="#dbe6f1"/><path d="M${x - 6} ${y - 2} L${x} ${y - 10} L${x + 6} ${y - 2} Z" fill="#fff"/>`);
+  });
+  // 可選行程：從當天第一個點拉細虛線
+  const base = st.route[0];
+  if (base) st.opts.forEach(p => { const a = S(base), b = S(p); out.push(`<path class="opt" d="M${a[0]} ${a[1]} L${b[0]} ${b[1]}"/>`); });
+  if (st.route.length > 1) out.push(`<path class="route" d="M${st.route.map(p => S(p).join(' ')).join(' L')}"/>`);
+  // 地區名稱（放大後換成景點名稱）
+  if (k < 70) Object.entries(MAP_TOWNS).forEach(([n, ll]) => {
+    const [x, y] = S(toKm(...ll));
+    if (x < -40 || x > w + 40 || y < -20 || y > h + 20) return;
+    const on = st.pts.some(p => Math.hypot(p.km[0] - toKm(...ll)[0], p.km[1] - toKm(...ll)[1]) < 6);
+    out.push(`<g class="town ${on ? 'on' : ''}"><circle cx="${x}" cy="${y}" r="${on ? 5 : 3.5}"/><text x="${x + 8}" y="${y - 6}">${n}</text></g>`);
+  });
+  // 景點、餐廳、車站、飯店：放大到一定比例才出現；再放大出現編號和名稱
+  if (k >= 3) {
+    const placed = [];
+    const seen = new Map();
+    st.pts.forEach(p => {
+      let [x, y] = S(p.km);
+      // 同一個位置有好幾個點時，稍微錯開
+      const key = Math.round(x / 6) + ',' + Math.round(y / 6), c = seen.get(key) || 0; seen.set(key, c + 1);
+      if (c) { x += Math.cos(c * 2.1) * 9 * Math.min(1, k / 60); y += Math.sin(c * 2.1) * 9 * Math.min(1, k / 60); }
+      if (x < -20 || x > w + 20 || y < -20 || y > h + 20) return;
+      const r = k >= 25 ? 9 : 5;
+      out.push(`<g class="pt ${p.kind} ${p.opt ? 'opt' : ''}" data-n="${p.n || ''}"><circle cx="${x}" cy="${y}" r="${r}"/>${k >= 25
+        ? `<text class="num" x="${x}" y="${y + 3.5}">${p.kind === 'hotel' && !p.n ? '宿' : p.n}</text>` : ''}</g>`);
+      if (k >= 45) {
+        const tw = [...p.label].reduce((s, ch) => s + (ch.charCodeAt(0) > 255 ? 12 : 6.5), 0);
+        const box = [x + 12, y - 9, x + 12 + tw, y + 7];
+        if (!placed.some(b => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3]))) {
+          placed.push(box);
+          out.push(`<text class="lbl" x="${x + 12}" y="${y + 4}">${esc(p.label)}</text>`);
+        }
+      }
+    });
+  }
+  // 比例尺
+  const nice = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].find(d => d * k >= 50) || 50;
+  out.push(`<g class="scale"><path d="M12 ${h - 14} h${nice * k}"/><text x="12" y="${h - 20}">${nice < 1 ? nice * 1000 + ' m' : nice + ' km'}</text></g>`);
+  svg.innerHTML = out.join('');
+}
+
+function zoomAt(date, f, px, py) {
+  const st = mapDays[date], svg = document.querySelector(`#map-${date} svg.zoom`);
+  const w = svg.clientWidth, h = svg.clientHeight;
+  const nk = Math.max(1.2, Math.min(900, st.k * f)); f = nk / st.k;
+  if (px == null) { px = w / 2; py = h / 2; }
+  st.cx += (px - w / 2) / st.k * (1 - 1 / f); st.cy += (py - h / 2) / st.k * (1 - 1 / f); st.k = nk;
+  drawMap(date);
 }
 
 function renderMap() {
@@ -1001,37 +1151,105 @@ function renderMap() {
     const plan = all.filter(r => r.時間 !== '備案' && !(r.類別 === '餐飲' && /早餐/.test(r.項目)));
     const alt = all.filter(r => r.時間 === '備案');
     const lastNight = lodgingOn(addDays(date, -1)), tonight = lodgingOn(date);
-    // 路線：昨晚住的地方 → 今天經過的地區 → 今晚住的地方
-    const route = [];
-    const push = t => { if (t && MAP_TOWNS[t] && route[route.length - 1] !== t) route.push(t); };
-    push(mapTownOfHotel(lastNight));
-    // 「若有票」「方案 A/B/C」這類可選行程不畫在主路線上，改用細虛線分支
-    const optional = r => /若有票|方案\s*[A-ZＡ-Ｚ]|依選的方案|三選一/.test(r.項目 || '');
-    plan.filter(r => !optional(r)).forEach(r => r.類別 === '交通' ? moveEnds(r).forEach(push) : push(townOf(r)));
-    push(mapTownOfHotel(tonight));
-    const opts = [...new Set(plan.filter(optional).map(townOf).filter(t => t && MAP_TOWNS[t] && !route.includes(t)))];
-    const day = rows('每日').find(d => d.日期 === date);
-    const stops = plan.map(r => {
+    const d = buildDay(date, plan, lastNight, tonight);
+    const old = mapDays[date];
+    mapDays[date] = { ...d, fitted: !!old?.fitted, k: old?.k, cx: old?.cx, cy: old?.cy };
+    const towns = Object.entries(MAP_TOWNS).filter(([, ll]) => d.pts.some(p => Math.hypot(p.km[0] - toKm(...ll)[0], p.km[1] - toKm(...ll)[1]) < 6)).map(([t]) => t);
+    const day = rows('每日').find(x => x.日期 === date);
+    const num = i => d.nums.has(i) ? `<b class="no">${d.nums.get(i)}</b>` : '';
+    const stops = plan.map((r, i) => {
       const where = r.地點 && r.地點 !== r.項目 ? `<div class="where">${esc(r.地點)}</div>` : '';
-      if (r.類別 === '交通') return `<div class="stop ride"><div class="t">${esc(r.時間)}</div><div class="dot"><i></i></div>
-        <div class="what"><span class="move-chip">${modeIcon(r)} ${esc(r.項目)}</span>${r.地點 ? `<div class="where">${esc(r.地點)}${r.交通 ? '・' + esc(r.交通) : ''}</div>` : ''}</div></div>`;
+      const go = d.nums.has(i) ? `data-go="${date}|${d.nums.get(i)}"` : '';
+      if (r.類別 === '交通') return `<div class="stop ride" ${go}><div class="t">${esc(r.時間)}</div><div class="dot"><i></i></div>
+        <div class="what">${num(i)}<span class="move-chip">${modeIcon(r)} ${esc(r.項目)}</span>${r.地點 ? `<div class="where">${esc(r.地點)}${r.交通 ? '・' + esc(r.交通) : ''}</div>` : ''}</div></div>`;
       const cls = r.類別 === '餐飲' ? 'food' : r.類別 === '住宿' ? 'hotel' : 'sight';
       const ic = r.類別 === '餐飲' ? '🍜 ' : r.類別 === '住宿' ? '🏨 ' : r.類別 === '購物' ? '🛍️ ' : '📍 ';
-      return `<div class="stop ${cls}"><div class="t">${esc(r.時間)}</div><div class="dot"><i></i></div>
-        <div class="what">${ic}${esc(r.項目)}${where}</div></div>`;
+      return `<div class="stop ${cls}" ${go}><div class="t">${esc(r.時間)}</div><div class="dot"><i></i></div>
+        <div class="what">${num(i)}${ic}${esc(r.項目)}${where}</div></div>`;
     });
-    if (tonight && !plan.some(r => r.類別 === '住宿' && /入住/.test(r.項目)))
-      stops.push(`<div class="stop hotel"><div class="t">夜</div><div class="dot"><i></i></div><div class="what">🏨 住 ${esc(hotelName(tonight))}<div class="where">${esc(tonight.地點)}</div></div></div>`);
-    else if (tonight) stops.push(`<div class="stop hotel"><div class="t">夜</div><div class="dot"><i></i></div><div class="what">🏨 ${esc(hotelName(tonight))}</div></div>`);
+    if (tonight) stops.push(`<div class="stop hotel" data-go="${date}|hotel"><div class="t">夜</div><div class="dot"><i></i></div><div class="what">🏨 住 ${esc(hotelName(tonight))}<div class="where">${esc(tonight.地點)}</div></div></div>`);
     return `<div class="card map-card ${date === localISO(new Date()) ? 'today' : ''}" id="map-${date}">
       <div class="day-head"><span class="dayno">Day ${n + 1}</span><h2>${fmtDay(date)}</h2>${day?.標題 ? `<span class="title">${esc(day.標題)}</span>` : ''}</div>
-      ${regionSvg(route, mapTownOfHotel(tonight), opts)}
+      <div class="zoom-wrap">
+        <svg class="zoom" data-date="${date}" role="img" aria-label="${fmtDay(date)} 路線簡圖，可以兩指縮放"></svg>
+        <div class="zoom-btns"><button type="button" data-zoom-in="${date}" aria-label="放大">＋</button><button type="button" data-zoom-out="${date}" aria-label="縮小">－</button><button type="button" data-zoom-fit="${date}" aria-label="整天">⤢</button></div>
+      </div>
+      <div class="zoom-chips">${towns.map(t => `<button type="button" data-zoom-town="${date}|${t}">🔍 ${t}</button>`).join('')}<button type="button" data-zoom-all="${date}">🗾 全區</button></div>
       <div class="line">${stops.join('')}</div>
-      ${opts.length ? `<div class="map-alt">🔀 藍色細虛線是可選行程：${opts.join('、')}</div>` : ''}
       ${alt.length ? `<div class="map-alt">☔ 備案：${alt.map(r => esc(r.項目)).join('；')}</div>` : ''}
     </div>`;
   }).join('') || '<div class="card empty">沒有行程資料</div>';
+  box.querySelectorAll('svg.zoom').forEach(svg => { mapObserver.observe(svg); drawMap(svg.dataset.date); });
 }
+
+// 地圖出現或改變大小時重畫（分頁一開始是隱藏的，寬度是 0）
+const mapObserver = new ResizeObserver(list => list.forEach(e => drawMap(e.target.dataset.date)));
+
+// 兩指縮放、拖曳、滾輪、雙擊
+(() => {
+  const ptrs = new Map(); let last = null, lastTap = 0;
+  const svgOf = e => e.target.closest?.('svg.zoom');
+  document.addEventListener('pointerdown', e => {
+    const svg = svgOf(e); if (!svg) return;
+    svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, svg });
+    if (ptrs.size === 1) {
+      const now = Date.now();
+      if (now - lastTap < 300) { const r = svg.getBoundingClientRect(); zoomAt(svg.dataset.date, 2, e.clientX - r.left, e.clientY - r.top); }
+      lastTap = now;
+    }
+    last = null;
+  });
+  document.addEventListener('pointermove', e => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const svg = p.svg, date = svg.dataset.date, st = mapDays[date], r = svg.getBoundingClientRect();
+    p.x = e.clientX; p.y = e.clientY;
+    const list = [...ptrs.values()];
+    if (list.length === 1) {
+      if (last) { st.cx -= (p.x - last.x) / st.k; st.cy -= (p.y - last.y) / st.k; drawMap(date); }
+      last = { x: p.x, y: p.y, d: 0 };
+    } else if (list.length >= 2) {
+      const [a, b] = list, d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+      if (last && last.d) {
+        st.cx -= (mx - last.mx) / st.k; st.cy -= (my - last.my) / st.k;
+        zoomAt(date, d / last.d, mx, my);
+      }
+      last = { d, mx, my };
+    }
+  });
+  const up = e => { ptrs.delete(e.pointerId); last = null; };
+  document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  document.addEventListener('wheel', e => {
+    const svg = svgOf(e); if (!svg) return;
+    e.preventDefault();
+    const r = svg.getBoundingClientRect();
+    zoomAt(svg.dataset.date, Math.exp(-e.deltaY / 300), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-zoom-in],[data-zoom-out],[data-zoom-fit],[data-zoom-all],[data-zoom-town],[data-go]');
+    if (!b) return;
+    const ds = b.dataset;
+    if (ds.zoomIn) return zoomAt(ds.zoomIn, 2);
+    if (ds.zoomOut) return zoomAt(ds.zoomOut, 0.5);
+    const date = (ds.zoomFit || ds.zoomAll || ds.zoomTown || ds.go).split('|')[0];
+    const st = mapDays[date], svg = document.querySelector(`#map-${date} svg.zoom`);
+    const w = svg.clientWidth, h = svg.clientHeight;
+    if (ds.zoomFit) fitView(st, w, h);
+    else if (ds.zoomAll) fitView(st, w, h, Object.values(MAP_TOWNS).map(ll => toKm(...ll)));
+    else if (ds.zoomTown) {
+      const c = toKm(...MAP_TOWNS[ds.zoomTown.split('|')[1]]);
+      fitView(st, w, h, st.pts.map(p => p.km).filter(p => Math.hypot(p[0] - c[0], p[1] - c[1]) < 6));
+      st.k = Math.max(st.k, 60);
+    } else {
+      // 點時間軸的某一列：地圖移到那個點並放大
+      const key = ds.go.split('|')[1];
+      const p = key === 'hotel' ? [...st.pts].reverse().find(q => q.kind === 'hotel') : st.pts.find(q => String(q.n) === key);
+      if (!p) return;
+      st.cx = p.km[0]; st.cy = p.km[1]; st.k = Math.max(st.k, 160);
+      svg.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+    drawMap(date);
+  });
+})();
 
 function renderEvents() {
   const list = rows('祭典');
