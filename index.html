@@ -1411,6 +1411,8 @@ addEventListener('scroll', () => {
   if (!scrolled && y > 90) { scrolled = true; document.body.classList.add('scrolled'); }
   else if (scrolled && y < 10) { scrolled = false; document.body.classList.remove('scrolled'); }
 }, { passive: true });
+// Android App 裡：匯出 Excel、列印用不了，先拿掉
+if (window.AndroidBridge) ['#btnExcel', '#btnPrint'].forEach(q => $(q)?.remove());
 const startTab = location.hash.slice(1);
 showTab(TAB_NAMES.includes(startTab) ? startTab : 'info');
 loadData();
