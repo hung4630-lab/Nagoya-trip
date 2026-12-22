@@ -221,7 +221,10 @@
   .day-bar .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--sky), var(--accent)); border-radius: 99px; }
   .day-bar b { font-variant-numeric: tabular-nums; }
   button.day-bar { background: none; border: none; padding: 2px 0; width: 100%; text-align: left; cursor: pointer; }
-  #tab-budget .card, .journal-day { scroll-margin-top: 140px; }
+  #tab-budget .card, .journal-day, .map-card { scroll-margin-top: 140px; }
+  .map-card.today { border-color: var(--accent); box-shadow: 0 0 0 3px var(--pink-soft), var(--shadow); }
+  .map-card.today .day-head h2::after { content: '今天'; margin-left: 8px; font-size: 12px; color: #fff; background: var(--accent);
+                                        border-radius: 999px; padding: 2px 9px; vertical-align: middle; }
   .note { padding: 12px 0; border-top: 1px solid var(--line); }
   .note:first-of-type { border-top: none; }
   .note-time { color: var(--accent); font-weight: 700; font-size: 13px; }
@@ -1021,7 +1024,7 @@ function renderMap() {
     if (tonight && !plan.some(r => r.類別 === '住宿' && /入住/.test(r.項目)))
       stops.push(`<div class="stop hotel"><div class="t">夜</div><div class="dot"><i></i></div><div class="what">🏨 住 ${esc(hotelName(tonight))}<div class="where">${esc(tonight.地點)}</div></div></div>`);
     else if (tonight) stops.push(`<div class="stop hotel"><div class="t">夜</div><div class="dot"><i></i></div><div class="what">🏨 ${esc(hotelName(tonight))}</div></div>`);
-    return `<div class="card map-card">
+    return `<div class="card map-card ${date === localISO(new Date()) ? 'today' : ''}" id="map-${date}">
       <div class="day-head"><span class="dayno">Day ${n + 1}</span><h2>${fmtDay(date)}</h2>${day?.標題 ? `<span class="title">${esc(day.標題)}</span>` : ''}</div>
       ${regionSvg(route, mapTownOfHotel(tonight), opts)}
       <div class="line">${stops.join('')}</div>
@@ -1414,9 +1417,28 @@ addEventListener('scroll', () => {
   if (!scrolled && y > 90) { scrolled = true; document.body.classList.add('scrolled'); }
   else if (scrolled && y < 10) { scrolled = false; document.body.classList.remove('scrolled'); }
 }, { passive: true });
+// Android App 裡：匯出 Excel、列印用不了，先拿掉
+if (window.AndroidBridge) ['#btnExcel', '#btnPrint'].forEach(q => $(q)?.remove());
+// 旅行期間（1/10–1/17）每天打開，直接跳到「簡圖」當天那張圖卡；其他日子照舊從總覽開始
+let jumpedFor = '', userMoved = false;
+['touchstart', 'wheel', 'keydown'].forEach(ev => addEventListener(ev, () => { userMoved = true; }, { passive: true }));
+function jumpToToday() {
+  const today = localISO(new Date());
+  if (today < TRIP.start || today > TRIP.end) return false;
+  jumpedFor = today; userMoved = false;
+  showTab('map');
+  requestAnimationFrame(() => document.getElementById('map-' + today)?.scrollIntoView({ block: 'start' }));
+  return true;
+}
 const startTab = location.hash.slice(1);
-showTab(TAB_NAMES.includes(startTab) ? startTab : 'info');
-loadData();
+if (!jumpToToday()) showTab(TAB_NAMES.includes(startTab) ? startTab : 'info');
+// 線上版資料讀完會重畫，使用者還沒動過就再對準一次當天
+loadData().then(() => { if (jumpedFor && !userMoved) jumpToToday(); });
+// App 放在背景隔天再打開，也會跳到新的一天
+document.addEventListener('visibilitychange', () => {
+  const t = localISO(new Date());
+  if (!document.hidden && t >= TRIP.start && t <= TRIP.end && jumpedFor !== t) { render(); jumpToToday(); }
+});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
