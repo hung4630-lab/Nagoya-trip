@@ -1066,7 +1066,7 @@ const mapDays = {};   // date → { pts, route, opts, view, k, cx, cy, fitted }
 function buildDay(date, plan, lastNight, tonight) {
   const pts = [], route = [], opts = [];
   const add = (p, extra) => { if (!p) return null; const q = { ...p, ...extra }; pts.push(q); return q; };
-  const start = hotelPlace(lastNight); if (start) { add(start, { kind: 'hotel' }); route.push(start.km); }
+  const start = hotelPlace(lastNight); if (start) { add(start, { kind: 'hotel', label: start.name }); route.push(start.km); }
   const nums = new Map();
   plan.forEach((r, i) => {
     const opt = isOptional(r);
