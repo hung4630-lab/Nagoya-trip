@@ -84,6 +84,40 @@
   .toolbar button.on { background: var(--sun); border-color: var(--sun); color: #3b2f00; font-weight: 700; }
   .toolbar .ic { font-size: 15px; line-height: 1; }
 
+
+  /* ---------- 每日路線簡圖 ---------- */
+  .map-card .region { width: 100%; height: auto; display: block; border-radius: 16px; margin: 4px 0 12px;
+                      background: linear-gradient(180deg, #f4f9ff 0%, #eaf3fb 100%); }
+  .region .town text { font-size: 11px; fill: #6a7884; font-weight: 600; }
+  .region .town.on text { fill: var(--navy); font-size: 12.5px; font-weight: 800; }
+  .region .route { fill: none; stroke: var(--accent); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round;
+                   stroke-dasharray: 7 6; animation: march 1.6s linear infinite; }
+  .region .opt { fill: none; stroke: var(--sky); stroke-width: 2.4; stroke-dasharray: 3 5; stroke-linecap: round; }
+  @keyframes march { to { stroke-dashoffset: -26; } }
+  .line { position: relative; margin-left: 4px; }
+  .stop { display: grid; grid-template-columns: 52px 26px minmax(0, 1fr); align-items: start; min-height: 34px; }
+  .stop .t { font-size: 13px; font-weight: 800; color: var(--navy); text-align: right; padding: 5px 6px 0 0; font-variant-numeric: tabular-nums; }
+  .stop .dot { position: relative; height: 100%; }
+  .stop .dot::before { content: ''; position: absolute; left: 11px; top: 0; bottom: 0; width: 4px; background: #d6e4f2; }
+  .stop:first-child .dot::before { top: 12px; }
+  .stop:last-child .dot::before { bottom: auto; height: 12px; }
+  .stop .dot i { position: absolute; left: 3px; top: 4px; width: 20px; height: 20px; border-radius: 50%; background: #fff;
+                 border: 4px solid var(--navy); box-sizing: border-box; }
+  .stop.sight .dot i { border-color: var(--sky); }
+  .stop.food .dot i { width: 14px; height: 14px; left: 6px; top: 7px; border: 3px solid var(--sand); }
+  .stop.hotel .dot i { border-color: var(--accent); background: var(--pink-soft); }
+  .stop .what { padding: 3px 0 10px 4px; font-size: 15px; line-height: 1.45; min-width: 0; overflow-wrap: anywhere; }
+  .move-chip { max-width: 100%; }
+  .stop .what .where { color: var(--muted); font-size: 13px; }
+  .stop.food .what { font-size: 14px; color: #5b4636; }
+  .stop.ride .dot::before { background: repeating-linear-gradient(180deg, var(--accent) 0 6px, transparent 6px 11px); }
+  .stop.ride .dot i { display: none; }
+  .stop.ride .what { padding: 2px 0 10px 4px; }
+  .move-chip { display: inline-flex; gap: 6px; align-items: center; background: var(--pink-soft); color: #8a2b45; border-radius: 12px;
+               padding: 4px 10px; font-size: 13.5px; font-weight: 700; }
+  .map-alt { margin-top: 6px; font-size: 13px; color: var(--muted); background: var(--navy-soft); border-radius: 12px; padding: 8px 12px; }
+  @media (prefers-reduced-motion: reduce) { .region .route { animation: none; } }
+
   /* ---------- Tabs (top on desktop, bottom bar on phones) ---------- */
   .topbar { position: sticky; top: 0; z-index: 6; }
   header, header h1, .toolbar { transition: padding .2s, font-size .2s, margin .2s; }
@@ -376,6 +410,7 @@
 <nav><div class="wrap">
   <button data-tab="info" class="active"><span class="ic">🧭</span><span>總覽</span></button>
   <button data-tab="overview"><span class="ic">🗓️</span><span>行程</span></button>
+  <button data-tab="map"><span class="ic">🗺️</span><span>簡圖</span></button>
   <button data-tab="transport"><span class="ic">🚄</span><span>交通</span></button>
   <button data-tab="lodging"><span class="ic">🏨</span><span>住宿</span></button>
   <button data-tab="budget"><span class="ic">💰</span><span>結算</span></button>
@@ -394,6 +429,7 @@
     <div id="days"></div>
   </section>
   <section id="tab-info" hidden></section>
+  <section id="tab-map" hidden></section>
   <section id="tab-transport" hidden></section>
   <section id="tab-lodging" hidden></section>
   <section id="tab-budget" hidden></section>
@@ -915,6 +951,103 @@ function renderJournal() {
   }).join('');
 }
 
+
+/* ================= 每日路線簡圖 ================= */
+// 地名 → 所在地區（簡圖上的點）。比對「項目＋地點」，先比對到的優先。
+const MAP_TOWNS = {
+  中部機場: [34.858, 136.805], 名古屋: [35.170, 136.882], 犬山: [35.388, 136.939], 吉卜力公園: [35.172, 137.087],
+  下呂: [35.805, 137.244], 高山: [36.141, 137.252], 白川鄉: [36.258, 136.906], 平湯: [36.188, 137.560], 新穗高: [36.287, 137.577],
+};
+const MAP_RULES = [
+  [/中部機場|中部國際機場|IT70|μ-SKY.*機場|名古屋→中部/, '中部機場'], [/新穗高|西穗高/, '新穗高'], [/平湯/, '平湯'],
+  [/白川鄉|荻町|合掌村散步|和田家|明善寺|城山天守閣/, '白川鄉'], [/犬山/, '犬山'], [/吉卜力|愛・地球博/, '吉卜力公園'],
+  [/下呂/, '下呂'], [/高山|飛騨之里|宮川|三町|中橋|陣屋|酒藏/, '高山'],
+  [/名古屋|名駅|大須|榮|磁浮|金城ふ頭/, '名古屋'],
+];
+const townOf = r => { const t = `${r.項目 || ''} ${r.地點 || ''}`; return (MAP_RULES.find(([re]) => re.test(t)) || [])[1] || ''; };
+// 交通列：「項目」或「地點」寫成「A→B」時，取出起點與終點
+const moveEnds = r => {
+  const src = [r.項目, r.地點].map(x => String(x || '')).find(x => x.includes('→'));
+  if (!src) return [townOf(r)];
+  const parts = src.split('→'), find = t => (MAP_RULES.find(([re]) => re.test(t)) || [])[1] || '';
+  return [find(parts[0]), find(parts[parts.length - 1])];
+};
+const modeIcon = r => {
+  const t = `${r.項目 || ''} ${r.交通 || ''}`;
+  return /虎航|IT70|起飛|機場.*出境/.test(t) ? '✈️' : /纜車/.test(t) ? '🚡' : /巴士|濃飛|猿寶寶/.test(t) ? '🚌'
+    : /JR|特急|飛騨號|本線/.test(t) ? '🚄' : /名鐵|μ-SKY|地鐵|Linimo|青波/.test(t) ? '🚇' : /步行/.test(t) ? '🚶' : '🚗';
+};
+// 總覽「住宿安排」裡括號內的飯店名，例如「高山 3 晚(chinsun grand hotel)」
+const hotelName = h => {
+  if (!h) return '';
+  if (String(h.住宿名稱 || '').trim()) return h.住宿名稱;
+  const plan = String(rows('總覽').find(r => r.項目 === '住宿安排')?.內容 || '');
+  const m = [...plan.matchAll(/(\S+?)\s*\d+\s*晚\s*[（(]([^）)]+)[）)]/g)].find(x => String(h.地點).includes(x[1]) || x[1].includes(h.地點));
+  return m ? m[2] : h.地點;
+};
+const mapTownOfHotel = h => h ? ((MAP_RULES.find(([re]) => re.test(h.地點)) || [])[1] || '') : '';
+
+function regionSvg(route, hotelTown, opts = []) {
+  const W = 340, H = 250, P = (lat, lon) => [16 + (lon - 136.74) / 0.92 * (W - 60), 14 + (36.36 - lat) / 1.6 * (H - 34)];
+  const pts = route.map(t => P(...MAP_TOWNS[t]));
+  const on = new Set([...route, ...opts]);
+  const towns = Object.entries(MAP_TOWNS).map(([n, ll]) => {
+    const [x, y] = P(...ll); const right = x < W - 70;
+    return `<g class="town ${on.has(n) ? 'on' : ''}">
+      <circle cx="${x}" cy="${y}" r="${on.has(n) ? 6 : 4}" fill="${on.has(n) ? '#2b5c8a' : '#b8c8d8'}" stroke="#fff" stroke-width="2"/>
+      ${n === hotelTown ? `<text x="${x - 9}" y="${y - 9}" style="font-size:15px">🏨</text>` : ''}
+      ${n === '新穗高' ? `<text x="${x}" y="${y - 10}" text-anchor="middle">${n}</text>`
+        : `<text x="${right ? x + 9 : x - 9}" y="${y + 4}" text-anchor="${right ? 'start' : 'end'}">${n}</text>`}</g>`;
+  }).join('');
+  const mtn = [[250, 48], [272, 40], [292, 52], [212, 80]].map(([x, y]) =>
+    `<path d="M${x - 16} ${y + 14} L${x} ${y - 10} L${x + 16} ${y + 14} Z" fill="#dbe6f1"/><path d="M${x - 6} ${y - 1} L${x} ${y - 10} L${x + 6} ${y - 1} Z" fill="#fff"/>`).join('');
+  const path = pts.length > 1 ? `<path class="route" d="M${pts.map(p => p.join(' ')).join(' L')}"/>` : '';
+  const base = route[0] && P(...MAP_TOWNS[route[0]]);
+  const branches = base ? opts.map(t => `<path class="opt" d="M${base.join(' ')} L${P(...MAP_TOWNS[t]).join(' ')}"/>`).join('') : '';
+  return `<svg class="region" viewBox="0 0 ${W} ${H}" role="img" aria-label="路線：${route.join('→')}">${mtn}
+    <text x="${W - 12}" y="${H - 10}" text-anchor="end" style="font-size:10px;fill:#9aaabb">北↑（示意，非比例尺）</text>${branches}${path}${towns}</svg>`;
+}
+
+function renderMap() {
+  const box = $('#tab-map'); if (!box) return;
+  const dates = tripDates().filter(d => rows('行程').some(r => r.日期 === d));
+  box.innerHTML = dates.map((date, n) => {
+    const all = sortByTime(rows('行程').filter(r => r.日期 === date));
+    const plan = all.filter(r => r.時間 !== '備案' && !(r.類別 === '餐飲' && /早餐/.test(r.項目)));
+    const alt = all.filter(r => r.時間 === '備案');
+    const lastNight = lodgingOn(addDays(date, -1)), tonight = lodgingOn(date);
+    // 路線：昨晚住的地方 → 今天經過的地區 → 今晚住的地方
+    const route = [];
+    const push = t => { if (t && MAP_TOWNS[t] && route[route.length - 1] !== t) route.push(t); };
+    push(mapTownOfHotel(lastNight));
+    // 「若有票」「方案 A/B/C」這類可選行程不畫在主路線上，改用細虛線分支
+    const optional = r => /若有票|方案\s*[A-ZＡ-Ｚ]|依選的方案|三選一/.test(r.項目 || '');
+    plan.filter(r => !optional(r)).forEach(r => r.類別 === '交通' ? moveEnds(r).forEach(push) : push(townOf(r)));
+    push(mapTownOfHotel(tonight));
+    const opts = [...new Set(plan.filter(optional).map(townOf).filter(t => t && MAP_TOWNS[t] && !route.includes(t)))];
+    const day = rows('每日').find(d => d.日期 === date);
+    const stops = plan.map(r => {
+      const where = r.地點 && r.地點 !== r.項目 ? `<div class="where">${esc(r.地點)}</div>` : '';
+      if (r.類別 === '交通') return `<div class="stop ride"><div class="t">${esc(r.時間)}</div><div class="dot"><i></i></div>
+        <div class="what"><span class="move-chip">${modeIcon(r)} ${esc(r.項目)}</span>${r.地點 ? `<div class="where">${esc(r.地點)}${r.交通 ? '・' + esc(r.交通) : ''}</div>` : ''}</div></div>`;
+      const cls = r.類別 === '餐飲' ? 'food' : r.類別 === '住宿' ? 'hotel' : 'sight';
+      const ic = r.類別 === '餐飲' ? '🍜 ' : r.類別 === '住宿' ? '🏨 ' : r.類別 === '購物' ? '🛍️ ' : '📍 ';
+      return `<div class="stop ${cls}"><div class="t">${esc(r.時間)}</div><div class="dot"><i></i></div>
+        <div class="what">${ic}${esc(r.項目)}${where}</div></div>`;
+    });
+    if (tonight && !plan.some(r => r.類別 === '住宿' && /入住/.test(r.項目)))
+      stops.push(`<div class="stop hotel"><div class="t">夜</div><div class="dot"><i></i></div><div class="what">🏨 住 ${esc(hotelName(tonight))}<div class="where">${esc(tonight.地點)}</div></div></div>`);
+    else if (tonight) stops.push(`<div class="stop hotel"><div class="t">夜</div><div class="dot"><i></i></div><div class="what">🏨 ${esc(hotelName(tonight))}</div></div>`);
+    return `<div class="card map-card">
+      <div class="day-head"><span class="dayno">Day ${n + 1}</span><h2>${fmtDay(date)}</h2>${day?.標題 ? `<span class="title">${esc(day.標題)}</span>` : ''}</div>
+      ${regionSvg(route, mapTownOfHotel(tonight), opts)}
+      <div class="line">${stops.join('')}</div>
+      ${opts.length ? `<div class="map-alt">🔀 藍色細虛線是可選行程：${opts.join('、')}</div>` : ''}
+      ${alt.length ? `<div class="map-alt">☔ 備案：${alt.map(r => esc(r.項目)).join('；')}</div>` : ''}
+    </div>`;
+  }).join('') || '<div class="card empty">沒有行程資料</div>';
+}
+
 function renderEvents() {
   const list = rows('祭典');
   $('#tab-events').innerHTML = `<div class="card">${list.map(e => `
@@ -951,7 +1084,7 @@ function renderChecklist() {
 }
 
 function render() {
-  renderNotice(); renderStats(); renderDays(); renderInfo(); renderTransport();
+  renderNotice(); renderStats(); renderDays(); renderInfo(); renderMap(); renderTransport();
   renderLodging(); renderBudget(); renderJournal(); renderEvents(); renderChecklist();
   renderCountdown(); labelTables();
 }
@@ -1053,8 +1186,8 @@ $('#editForm').addEventListener('submit', async e => {
 $('#editCancel').addEventListener('click', () => $('#editDialog').close());
 
 /* ================= Clicks ================= */
-const TAB_NAMES = ['info', 'overview', 'transport', 'lodging', 'budget', 'journal', 'events', 'checklist'];
-const TAB_TITLES = { overview: '全行程', info: '總覽', transport: '交通', lodging: '住宿',
+const TAB_NAMES = ['info', 'overview', 'map', 'transport', 'lodging', 'budget', 'journal', 'events', 'checklist'];
+const TAB_TITLES = { overview: '全行程', info: '總覽', map: '每日路線簡圖', transport: '交通', lodging: '住宿',
   budget: '每日結算', journal: '心情小語', events: '季節與祭典', checklist: '清單' };
 function showTab(name) {
   $('#pageTitle').textContent = TAB_TITLES[name] || '';
