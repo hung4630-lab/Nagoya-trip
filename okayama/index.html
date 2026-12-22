@@ -84,6 +84,88 @@
   .toolbar button.on { background: var(--sun); border-color: var(--sun); color: #3b2f00; font-weight: 700; }
   .toolbar .ic { font-size: 15px; line-height: 1; }
 
+  /* ---------- 每日路線簡圖 ---------- */
+  .map-card .region { width: 100%; height: auto; display: block; border-radius: 16px; margin: 4px 0 12px;
+                      background: linear-gradient(180deg, #fbf6ee 0%, #f3ead9 100%); }
+  .region .town text { font-size: 11px; fill: #6a7884; font-weight: 600; }
+  .region .town.on text { fill: var(--navy); font-size: 12.5px; font-weight: 800; }
+  .region .route { fill: none; stroke: var(--accent); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round;
+                   stroke-dasharray: 7 6; animation: march 1.6s linear infinite; }
+  .region .opt { fill: none; stroke: var(--sky); stroke-width: 2.4; stroke-dasharray: 3 5; stroke-linecap: round; }
+  @keyframes march { to { stroke-dashoffset: -26; } }
+  .line { position: relative; margin-left: 4px; }
+  .stop { display: grid; grid-template-columns: 52px 26px minmax(0, 1fr); align-items: start; min-height: 34px; }
+  .stop .t { font-size: 13px; font-weight: 800; color: var(--navy); text-align: right; padding: 5px 6px 0 0; font-variant-numeric: tabular-nums; }
+  .stop .dot { position: relative; height: 100%; }
+  .stop .dot::before { content: ''; position: absolute; left: 11px; top: 0; bottom: 0; width: 4px; background: #ead7c6; }
+  .stop:first-child .dot::before { top: 12px; }
+  .stop:last-child .dot::before { bottom: auto; height: 12px; }
+  .stop .dot i { position: absolute; left: 3px; top: 4px; width: 20px; height: 20px; border-radius: 50%; background: #fff;
+                 border: 4px solid var(--navy); box-sizing: border-box; }
+  .stop.sight .dot i { border-color: var(--sky); }
+  .stop.food .dot i { width: 14px; height: 14px; left: 6px; top: 7px; border: 3px solid var(--sand); }
+  .stop.hotel .dot i { border-color: var(--accent); background: var(--pink-soft); }
+  .stop .what { padding: 3px 0 10px 4px; font-size: 15px; line-height: 1.45; min-width: 0; overflow-wrap: anywhere; }
+  .move-chip { max-width: 100%; }
+  .stop .what .where { color: var(--muted); font-size: 13px; }
+  .stop.food .what { font-size: 14px; color: #5b4636; }
+  .stop.ride .dot::before { background: repeating-linear-gradient(180deg, var(--accent) 0 6px, transparent 6px 11px); }
+  .stop.ride .dot i { display: none; }
+  .stop.ride .what { padding: 2px 0 10px 4px; }
+  .move-chip { display: inline-flex; gap: 6px; align-items: center; background: var(--pink-soft); color: #8a2b45; border-radius: 12px;
+               padding: 4px 10px; font-size: 13.5px; font-weight: 700; }
+  .map-alt { margin-top: 6px; font-size: 13px; color: var(--muted); background: var(--navy-soft); border-radius: 12px; padding: 8px 12px; }
+  @media (prefers-reduced-motion: reduce) { .region .route { animation: none; } }
+
+  .zoom-wrap { position: relative; margin: 4px 0 8px; }
+  svg.zoom { width: 100%; height: 300px; display: block; border-radius: 16px; touch-action: none; cursor: grab;
+             background: linear-gradient(180deg, #fbf6ee 0%, #f3ead9 100%); user-select: none; -webkit-user-select: none; }
+  svg.zoom .town circle { fill: #b8c8d8; stroke: #fff; stroke-width: 2; }
+  svg.zoom .town.on circle { fill: var(--navy); }
+  svg.zoom .town text { font-size: 11px; fill: #6a7884; font-weight: 600; }
+  svg.zoom .town.on text { fill: var(--navy); font-size: 12.5px; font-weight: 800; }
+  svg.zoom .route { fill: none; stroke: var(--accent); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 7 6; }
+  svg.zoom .opt { fill: none; stroke: var(--sky); stroke-width: 2.4; stroke-dasharray: 3 5; stroke-linecap: round; }
+  svg.zoom .pt circle { stroke: #fff; stroke-width: 2; fill: var(--sky); }
+  svg.zoom .pt.food circle { fill: var(--sand); }
+  svg.zoom .pt.ride circle { fill: var(--accent); }
+  svg.zoom .pt.hotel circle { fill: #9b6fd0; }
+  svg.zoom .pt.opt circle { fill: #fff; stroke: var(--sky); stroke-dasharray: 3 2; }
+  svg.zoom .pt .num { font-size: 10.5px; font-weight: 800; fill: #fff; text-anchor: middle; }
+  svg.zoom .pt.opt .num { fill: var(--sky); }
+  svg.zoom .lbl { font-size: 12px; font-weight: 700; fill: #22303a; paint-order: stroke; stroke: rgba(255,255,255,.9); stroke-width: 3.5px; }
+  svg.zoom .scale path { stroke: #6a7884; stroke-width: 2; }
+  svg.zoom .scale text { font-size: 10px; fill: #6a7884; }
+  .zoom-wrap { background: linear-gradient(180deg, #fbf6ee 0%, #f3ead9 100%); border-radius: 16px; }
+  .zoom-wrap .tiles { position: absolute; inset: 0; overflow: hidden; border-radius: 16px; pointer-events: none; }
+  .zoom-wrap .tiles img { position: absolute; max-width: none; user-select: none; }
+  svg.zoom { position: relative; }
+  svg.zoom.on-tiles { background: transparent; }
+  svg.zoom.on-tiles .lbl { stroke: rgba(255,255,255,.95); stroke-width: 4px; }
+  .osm-credit { position: absolute; right: 6px; bottom: 4px; font-size: 10px; background: rgba(255,255,255,.85); padding: 1px 6px; border-radius: 6px; color: #555; }
+  .osm-credit a { color: #555; }
+  .tile-msg { position: absolute; left: 8px; top: 8px; right: 56px; font-size: 12px; background: rgba(255,248,225,.95); color: #7a5b00; padding: 4px 8px; border-radius: 8px; pointer-events: none; }
+  .tile-msg[hidden] { display: none; }
+  .zoom-btns { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .zoom-btns button { width: 34px; height: 34px; border-radius: 12px; border: none; background: rgba(255,255,255,.92);
+                      box-shadow: 0 2px 6px rgba(0,0,0,.12); font-size: 18px; font-weight: 800; color: var(--navy); cursor: pointer; }
+  .zoom-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .zoom-chips button { border: 1px solid #ead7c6; background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--navy); cursor: pointer; }
+  .stop[data-go] { cursor: pointer; }
+  .stop .no { display: inline-block; min-width: 20px; height: 20px; line-height: 20px; border-radius: 10px; background: var(--navy-soft);
+              color: var(--navy); font-size: 11px; text-align: center; margin-right: 6px; vertical-align: 1px; }
+
+  svg.zoom .pt.shot circle { fill: #3d2a6b; }
+  svg.zoom .pt.shot .num { font-size: 9px; }
+  svg.zoom .sea { font-size: 13px; fill: #6d97b8; font-style: italic; letter-spacing: 2px; }
+  .map-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin: -2px 0 10px; }
+  .map-legend .lg { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; background: var(--sky); }
+  .map-legend .lg.food { background: var(--sand); } .map-legend .lg.ride { background: var(--accent); }
+  .map-legend .lg.hotel { background: #9b6fd0; } .map-legend .lg.lg-shot { background: #3d2a6b; }
+  .shot-go { margin-top: 8px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .shot-go .chip-btn { border: 1px solid #d9c9ef; background: #f4effb; color: #3d2a6b; border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .shot-go .chip-btn.done { background: #e4f3e6; border-color: #b9dcbd; color: #2e6b36; }
+  .shot-go .chip-btn.done::after { content: ' ✓'; }
   /* ---------- Tabs (top on desktop, bottom bar on phones) ---------- */
   .topbar { position: sticky; top: 0; z-index: 6; }
   header, header h1, .toolbar { transition: padding .2s, font-size .2s, margin .2s; }
@@ -187,7 +269,10 @@
   .day-bar .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--sky), var(--accent)); border-radius: 99px; }
   .day-bar b { font-variant-numeric: tabular-nums; }
   button.day-bar { background: none; border: none; padding: 2px 0; width: 100%; text-align: left; cursor: pointer; }
-  #tab-budget .card, .journal-day { scroll-margin-top: 140px; }
+  #tab-budget .card, .journal-day, .map-card { scroll-margin-top: 140px; }
+  .map-card.today { border-color: var(--accent); box-shadow: 0 0 0 3px var(--pink-soft), var(--shadow); }
+  .map-card.today .day-head h2::after { content: '今天'; margin-left: 8px; font-size: 12px; color: #fff; background: var(--accent);
+                                        border-radius: 999px; padding: 2px 9px; vertical-align: middle; }
   .note { padding: 12px 0; border-top: 1px solid var(--line); }
   .note:first-of-type { border-top: none; }
   .note-time { color: var(--accent); font-weight: 700; font-size: 13px; }
@@ -414,6 +499,7 @@
 <nav><div class="wrap">
   <button data-tab="info" class="active"><span class="ic">🧭</span><span>總覽</span></button>
   <button data-tab="overview"><span class="ic">🗓️</span><span>行程</span></button>
+  <button data-tab="map"><span class="ic">🗺️</span><span>簡圖</span></button>
   <button data-tab="shots"><span class="ic">📷</span><span>拍攝</span></button>
   <button data-tab="transport"><span class="ic">🚄</span><span>交通</span></button>
   <button data-tab="lodging"><span class="ic">🏨</span><span>住宿</span></button>
@@ -433,6 +519,7 @@
     <div id="days"></div>
   </section>
   <section id="tab-info" hidden></section>
+  <section id="tab-map" hidden></section>
   <section id="tab-shots" hidden></section>
   <section id="tab-transport" hidden></section>
   <section id="tab-lodging" hidden></section>
@@ -1016,6 +1103,380 @@ function renderJournal() {
   }).join('');
 }
 
+/* ================= 每日路線簡圖（可縮放） ================= */
+// 地區名稱：縮小時顯示的大字
+const MAP_TOWNS = {
+  岡山機場: [34.7569, 133.8553], 岡山: [34.6666, 133.9186], 吉備津: [34.6745, 133.8462], 總社: [34.6735, 133.7380],
+  津山: [35.0545, 134.0035], 高梁: [34.7887, 133.6165], 吹屋: [34.8616, 133.4697], 倉敷: [34.6016, 133.7655],
+  兒島: [34.4628, 133.8077], 丸龜: [34.2924, 133.7939], 高松: [34.3508, 134.0468],
+};
+// 2026-12-22 依維基百科座標（日本の城一覧、史跡一覧、名勝一覧）與車站資料核對。
+// 「約」＝沒有找到可靠座標，用大約位置：月見橋、鶴見橋、旭川東岸、雲海展望台、城見橋公園、ふいご峠、紺屋川、石火矢町、
+// 倉敷的中橋・阿智神社・本町通・常春藤廣場、下津井港町。比對「項目＋地點」，越前面越優先。
+const PLACES = [
+  ['岡山機場', /岡山機場|岡山空港|虎航|IT71/, 34.7569, 133.8553],
+  ['月見橋', /月見橋/, 34.6656, 133.9372],
+  ['鶴見橋', /鶴見橋/, 34.6699, 133.9333],
+  ['旭川東岸', /旭川東岸/, 34.6652, 133.9377],
+  ['丸龜城', /丸龜城|丸亀城|大手門|見返坂/, 34.2863, 133.8001],
+  ['岡山城', /岡山城|烏城/, 34.6652, 133.9360],
+  ['後樂園', /後樂園|後楽園/, 34.6681, 133.9351],
+  ['吉備津站', /吉備津站/, 34.6745, 133.8462],
+  ['吉備津神社', /吉備津/, 34.6707, 133.8506],
+  ['備中高松城址', /高松城址|浮城/, 34.6930, 133.8221],
+  ['備中高松站', /備中高松/, 34.6865, 133.8224],
+  ['備中國分寺', /國分寺|国分寺|五重塔/, 34.6664, 133.7822],
+  ['鬼ノ城', /鬼ノ城|鬼城/, 34.7265, 133.7629],
+  ['總社站', /總社|総社/, 34.6735, 133.7380],
+  ['津山城', /津山城|鶴山/, 35.0628, 134.0054],
+  ['津山站', /津山/, 35.0545, 134.0035],
+  ['雲海展望台', /雲海/, 34.8137, 133.6368],
+  ['城見橋公園', /城見橋/, 34.7995, 133.6215],
+  ['ふいご峠', /ふいご峠/, 34.8058, 133.6232],
+  ['備中松山城', /松山城/, 34.8091, 133.6224],
+  ['頼久寺', /頼久寺/, 34.7974, 133.6194],
+  ['石火矢町', /石火矢/, 34.7966, 133.6178],
+  ['紺屋川', /紺屋川/, 34.7930, 133.6190],
+  ['吹屋故鄉村', /吹屋/, 34.8616, 133.4697],
+  ['備中高梁站', /高梁/, 34.7887, 133.6165],
+  ['中橋・今橋', /中橋|今橋/, 34.5958, 133.7722],
+  ['阿智神社', /阿智|鶴形/, 34.5973, 133.7707],
+  ['本町通', /本町|東町/, 34.5966, 133.7742],
+  ['常春藤廣場', /アイビー|常春藤/, 34.5942, 133.7735],
+  ['倉敷川・美觀地區', /美觀|美観|倉敷川/, 34.5959, 133.7726],
+  ['倉敷站', /倉敷/, 34.6016, 133.7655],
+  ['兒島站', /兒島|児島/, 34.4628, 133.8077],
+  ['下津井港町', /下津井/, 34.4372, 133.7985],
+  ['鷲羽山展望台', /鷲羽山/, 34.4355, 133.8125],
+  ['瀨戶大橋', /瀨戶大橋|瀬戸大橋|列車上/, 34.3983, 133.8100],
+  ['丸龜站', /丸龜|丸亀/, 34.2924, 133.7939],
+  ['玉藻公園', /玉藻|高松城/, 34.3501, 134.0504],
+  ['栗林公園', /栗林/, 34.3305, 134.0444],
+  ['高松站', /高松/, 34.3508, 134.0468],
+  ['岡山站', /岡山/, 34.6666, 133.9186],
+];
+// 飯店位置（依飯店名稱判斷，都是大約位置，出發前用 Google 地圖確認）
+const HOTEL_POS = [[/後楽ホテル/, 34.6649, 133.9215], [/エクセル/, 34.6633, 133.9311], [/高梁/, 34.7895, 133.6172],
+  [/倉敷/, 34.6003, 133.7660], [/丸亀|丸龜/, 34.2890, 133.7968], [/岡山/, 34.6649, 133.9215]];
+// 座標用 Web Mercator（單位：公里，和 OpenStreetMap 底圖同一種投影）
+const EARTH_R = 6378.137, MERC = lat => EARTH_R * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+const MAP_X0 = 133.8 * Math.PI / 180 * EARTH_R, MAP_Y0 = MERC(34.65), MAP_COS = Math.cos(34.65 * Math.PI / 180);
+const toKm = (lat, lon) => [lon * Math.PI / 180 * EARTH_R - MAP_X0, MAP_Y0 - MERC(lat)];
+const findPlace = text => { const p = PLACES.find(([, re]) => re.test(text)); return p ? { name: p[0], km: toKm(p[2], p[3]), ll: [p[2], p[3]] } : null; };
+const placeOfRow = r => {
+  const arrow = [r.地點, r.項目].map(x => String(x || '')).find(x => x.includes('→'));
+  // 「地點」寫的是具體地方（沒有箭頭）就用它，例如巴士站；否則用箭頭的起點
+  const loc = String(r.地點 || '');
+  const all = `${r.項目 || ''} ${r.地點 || ''}`;
+  if (!arrow) return findPlace(all);
+  return (!loc.includes('→') && findPlace(loc)) || findPlace(arrow.split('→')[0]) || findPlace(all);
+};
+const destOfRow = r => {
+  const arrow = [r.地點, r.項目].map(x => String(x || '')).find(x => x.includes('→'));
+  return arrow ? findPlace(arrow.split('→').pop()) : null;
+};
+const hotelPlace = h => {
+  if (!h) return null;
+  const name = hotelName(h), hit = HOTEL_POS.find(([re]) => re.test(name)) || HOTEL_POS.find(([re]) => re.test(h.地點));
+  return hit ? { name: '🏨 ' + name, km: toKm(hit[1], hit[2]), ll: [hit[1], hit[2]], gname: name, hotel: true } : null;
+};
+const modeIcon = r => {
+  const t = `${r.項目 || ''} ${r.交通 || ''}`;
+  return /虎航|IT71|起飛/.test(t) ? '✈️' : /計程車/.test(t) ? '🚕' : /巴士|接駁/.test(t) ? '🚌' : /遊船|舟/.test(t) ? '🚣'
+    : /路面電車|琴電/.test(t) ? '🚋' : /JR|特急|線|Marine/.test(t) ? '🚄' : /步行/.test(t) ? '🚶' : '🚗';
+};
+// 總覽「住宿安排」裡括號內的飯店名，例如「高山 3 晚(chinsun grand hotel)」
+const hotelName = h => {
+  if (!h) return '';
+  if (String(h.住宿名稱 || '').trim()) return h.住宿名稱;
+  const plan = String(rows('總覽').find(r => r.項目 === '住宿安排')?.內容 || '');
+  const same = x => String(h.地點).includes(x[1]) || x[1].includes(h.地點);
+  // 同一個地方住兩次（例如名古屋），依入住先後對應第幾個
+  const nth = sortByDate(rows('住宿').filter(x => x.地點 === h.地點), '入住日').findIndex(x => x.ID === h.ID);
+  const m = [...plan.matchAll(/(\S+?)\s*\d+\s*晚\s*[（(]([^）)]+)[）)]/g)].filter(same);
+  return (m[Math.max(0, nth)] || m[0])?.[2] || h.地點;
+};
+const isOptional = r => /若有|沒拍到才去|已成功：|替代方案/.test(r.項目 || '');
+
+// 每天的地圖資料：點（有編號）、路線、可選行程
+const mapDays = {};   // date → { pts, route, opts, view, k, cx, cy, fitted }
+function buildDay(date, plan, lastNight, tonight) {
+  const pts = [], route = [], opts = [];
+  const add = (p, extra) => { if (!p) return null; const q = { ...p, ...extra }; pts.push(q); return q; };
+  const start = hotelPlace(lastNight); if (start) { add(start, { kind: 'hotel', label: start.name }); route.push(start.km); }
+  const nums = new Map();
+  plan.forEach((r, i) => {
+    const opt = isOptional(r);
+    const p = r.類別 === '住宿' ? (hotelPlace(tonight) || hotelPlace(lastNight) || placeOfRow(r)) : placeOfRow(r);
+    if (!p) return;
+    const kind = r.類別 === '交通' ? 'ride' : r.類別 === '餐飲' ? 'food' : r.類別 === '住宿' ? 'hotel' : 'sight';
+    const label = r.類別 === '住宿' ? p.name : r.類別 === '交通' ? `${modeIcon(r)} ${p.name}` : String(r.項目).replace(/^（若有票）|^方案\s*\S：/, '').split('：').pop();
+    const q = add(p, { kind, opt, n: i + 1, label: (l => l.length > 9 ? l.slice(0, 9) + '…' : l)(label.replace(/（[^）]*）|\([^)]*\)/g, '').trim()) });
+    nums.set(i, q.n);
+    if (opt) opts.push(q.km); else route.push(q.km);
+    if (r.類別 === '交通' && !opt && modeIcon(r) !== '✈️') { const d = destOfRow(r); if (d) route.push(d.km); }
+  });
+  const end = hotelPlace(tonight); if (end) { add(end, { kind: 'hotel', label: end.name }); route.push(end.km); }
+  // 拍攝點：依「機位」找位置，找不到再用「地點」；不畫進路線
+  const shots = shotsOn(date).map(s => {
+    const p = findPlace(String(s.機位 || '')) || findPlace(`${s.地點 || ''} ${s.主題 || ''}`);
+    return p ? add(p, { kind: 'shot', n: String(s.鏡號).replace(/^S/, ''), shot: s.鏡號, done: s.完成 === true || s.完成 === 'TRUE',
+      label: `${s.鏡號} ${String(s.主題 || '').replace(/：.*$/, '')}`.slice(0, 12) }) : null;
+  }).filter(Boolean);
+  return { pts, route, opts, nums, shots };
+}
+
+function fitView(st, w, h, which) {
+  const list = which || [...st.route, ...st.opts, ...(st.shots || []).map(p => p.km)];
+  if (!list.length) list.push(toKm(...MAP_TOWNS.岡山));
+  const xs = list.map(p => p[0]), ys = list.map(p => p[1]);
+  const sx = Math.max(...xs) - Math.min(...xs), sy = Math.max(...ys) - Math.min(...ys);
+  st.cx = (Math.max(...xs) + Math.min(...xs)) / 2; st.cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  // 名稱寫在點的右邊，所以右邊多留一些空間
+  st.k = Math.max(1.2, Math.min(260, Math.min((w - 150) / Math.max(sx, .3), (h - 70) / Math.max(sy, .3))));
+  st.cx += 45 / st.k;
+}
+
+// OpenStreetMap 底圖：只在網頁是 http/https 時使用（單機檔案、App 單機版沒有底圖，維持簡圖）
+const USE_TILES = /^https?:$/.test(location.protocol);
+const tileOK = {}, tileBad = {};
+function tileStatus(date, ok) {
+  ok ? (tileOK[date] = (tileOK[date] || 0) + 1) : (tileBad[date] = (tileBad[date] || 0) + 1);
+  const el = document.querySelector(`#map-${date} .tile-msg`);
+  if (el) el.hidden = !(tileBad[date] && !tileOK[date]);
+}
+function drawTiles(date, st, w, h) {
+  const layer = document.querySelector(`#map-${date} .tiles`);
+  if (!layer) return false;
+  if (!USE_TILES || !navigator.onLine) {
+    layer.innerHTML = '';
+    const m = document.querySelector(`#map-${date} .tile-msg`);
+    if (m && USE_TILES) { m.textContent = '⚠️ 目前沒有網路，先顯示簡圖'; m.hidden = false; }
+    return false;
+  }
+  const WORLD = 2 * Math.PI * EARTH_R;
+  const z = Math.max(3, Math.min(18, Math.round(Math.log2(st.k * WORLD / 256))));
+  const n = 2 ** z, tkm = WORLD / n, size = tkm * st.k;
+  const ax = st.cx + MAP_X0 + WORLD / 2, an = MAP_Y0 - st.cy;           // 中心點的絕對座標
+  const fx = ax / tkm, fy = (WORLD / 2 - an) / tkm;                       // 中心點在第幾塊圖磚
+  const x0 = Math.floor(fx - w / 2 / size), x1 = Math.floor(fx + w / 2 / size);
+  const y0 = Math.max(0, Math.floor(fy - h / 2 / size)), y1 = Math.min(n - 1, Math.floor(fy + h / 2 / size));
+  const keep = new Set();
+  for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) {
+    const key = `${z}/${((tx % n) + n) % n}/${ty}`; keep.add(key);
+    let img = layer.querySelector(`img[data-k="${key}"]`);
+    if (!img) {
+      img = document.createElement('img'); img.dataset.k = key; img.alt = ''; img.draggable = false;
+      img.onload = () => tileStatus(date, true);
+      img.onerror = () => {
+        // OpenStreetMap 載不到時，改用日本國土地理院的地圖；再不行才拿掉
+        const zz = +key.split('/')[0];
+        if (!img.dataset.alt && zz >= 5) { img.dataset.alt = '1'; img.src = `https://cyberjapandata.gsi.go.jp/xyz/std/${key}.png`; }
+        else { img.remove(); tileStatus(date, false); }
+      };
+      img.src = `https://tile.openstreetmap.org/${key}.png`; layer.appendChild(img);
+    }
+    img.style.cssText = `left:${(w / 2 + (tx - fx) * size).toFixed(1)}px;top:${(h / 2 + (ty - fy) * size).toFixed(1)}px;width:${size + .5}px;height:${size + .5}px`;
+  }
+  layer.querySelectorAll('img').forEach(i => keep.has(i.dataset.k) || i.remove());
+  return true;
+}
+
+function drawMap(date) {
+  const st = mapDays[date], svg = document.querySelector(`#map-${date} svg.zoom`);
+  if (!st || !svg) return;
+  const w = svg.clientWidth, h = svg.clientHeight;
+  if (!w) return;
+  if (!st.fitted) { fitView(st, w, h); st.fitted = true; }
+  const tiles = drawTiles(date, st, w, h);
+  svg.classList.toggle('on-tiles', tiles);
+  const S = ([x, y]) => [w / 2 + (x - st.cx) * st.k, h / 2 + (y - st.cy) * st.k];
+  const k = st.k, out = [];
+  // 裝飾：瀨戶內海（縮小、沒有底圖時才畫）
+  if (k < 40 && !tiles) {
+    const [x, y] = S(toKm(34.40, 133.98));
+    out.push(`<text x="${x}" y="${y}" class="sea">〜 瀨戶內海 〜</text>`);
+  }
+  // 可選行程：從當天第一個點拉細虛線
+  const base = st.route[0];
+  if (base) st.opts.forEach(p => { const a = S(base), b = S(p); out.push(`<path class="opt" d="M${a[0]} ${a[1]} L${b[0]} ${b[1]}"/>`); });
+  if (st.route.length > 1) out.push(`<path class="route" d="M${st.route.map(p => S(p).join(' ')).join(' L')}"/>`);
+  // 地區名稱（放大後換成景點名稱）
+  if (k < 70) Object.entries(MAP_TOWNS).forEach(([n, ll]) => {
+    const [x, y] = S(toKm(...ll));
+    if (x < -40 || x > w + 40 || y < -20 || y > h + 20) return;
+    const on = st.pts.some(p => Math.hypot(p.km[0] - toKm(...ll)[0], p.km[1] - toKm(...ll)[1]) < 6);
+    out.push(`<g class="town ${on ? 'on' : ''}"><circle cx="${x}" cy="${y}" r="${on ? 5 : 3.5}"/><text x="${x + 8}" y="${y - 6}">${n}</text></g>`);
+  });
+  // 景點、餐廳、車站、飯店：放大到一定比例才出現；再放大出現編號和名稱
+  if (k >= 3) {
+    const placed = [];
+    const seen = new Map();
+    st.pts.forEach(p => {
+      let [x, y] = S(p.km);
+      // 同一個位置有好幾個點時，稍微錯開
+      const key = Math.round(x / 6) + ',' + Math.round(y / 6), c = seen.get(key) || 0; seen.set(key, c + 1);
+      if (c) { x += Math.cos(c * 2.1) * 9 * Math.min(1, k / 60); y += Math.sin(c * 2.1) * 9 * Math.min(1, k / 60); }
+      if (x < -20 || x > w + 20 || y < -20 || y > h + 20) return;
+      const r = k >= 25 ? 9 : 5;
+      out.push(`<g class="pt ${p.kind} ${p.opt ? 'opt' : ''}" data-i="${st.pts.indexOf(p)}"><circle cx="${x}" cy="${y}" r="${r}"/>${k >= 25
+        ? `<text class="num" x="${x}" y="${y + 3.5}">${p.kind === 'hotel' && !p.n ? '宿' : p.kind === 'shot' ? '📷' : p.n}</text>` : ''}</g>`);
+      if (k >= 45) {
+        const tw = [...p.label].reduce((s, ch) => s + (ch.charCodeAt(0) > 255 ? 12 : 6.5), 0);
+        const box = [x + 12, y - 9, x + 12 + tw, y + 7];
+        if (!placed.some(b => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3]))) {
+          placed.push(box);
+          out.push(`<text class="lbl" x="${x + 12}" y="${y + 4}">${esc(p.label)}</text>`);
+        }
+      }
+    });
+  }
+  // 比例尺
+  const kr = k / MAP_COS;   // 每「實際公里」幾個像素
+  const nice = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].find(d => d * kr >= 50) || 50;
+  out.push(`<g class="scale"><path d="M12 ${h - 14} h${nice * kr}"/><text x="12" y="${h - 20}">${nice < 1 ? nice * 1000 + ' m' : nice + ' km'}</text></g>`);
+  svg.innerHTML = out.join('');
+}
+
+function zoomAt(date, f, px, py) {
+  const st = mapDays[date], svg = document.querySelector(`#map-${date} svg.zoom`);
+  const w = svg.clientWidth, h = svg.clientHeight;
+  const nk = Math.max(1.2, Math.min(900, st.k * f)); f = nk / st.k;
+  if (px == null) { px = w / 2; py = h / 2; }
+  st.cx += (px - w / 2) / st.k * (1 - 1 / f); st.cy += (py - h / 2) / st.k * (1 - 1 / f); st.k = nk;
+  drawMap(date);
+}
+
+function renderMap() {
+  const box = $('#tab-map'); if (!box) return;
+  const dates = tripDates().filter(d => rows('行程').some(r => r.日期 === d));
+  box.innerHTML = dates.map((date, n) => {
+    const all = sortByTime(rows('行程').filter(r => r.日期 === date));
+    const plan = all.filter(r => r.時間 !== '備案' && !(r.類別 === '餐飲' && /早餐/.test(r.項目)));
+    const alt = all.filter(r => r.時間 === '備案');
+    const lastNight = lodgingOn(addDays(date, -1)), tonight = lodgingOn(date);
+    const d = buildDay(date, plan, lastNight, tonight);
+    const old = mapDays[date];
+    mapDays[date] = { ...d, fitted: !!old?.fitted, k: old?.k, cx: old?.cx, cy: old?.cy };
+    const towns = Object.entries(MAP_TOWNS).filter(([, ll]) => d.pts.some(p => Math.hypot(p.km[0] - toKm(...ll)[0], p.km[1] - toKm(...ll)[1]) < 6)).map(([t]) => t);
+    const day = rows('每日').find(x => x.日期 === date);
+    const num = i => d.nums.has(i) ? `<b class="no">${d.nums.get(i)}</b>` : '';
+    const stops = plan.map((r, i) => {
+      const where = r.地點 && r.地點 !== r.項目 ? `<div class="where">${esc(r.地點)}</div>` : '';
+      const go = d.nums.has(i) ? `data-go="${date}|${d.nums.get(i)}"` : '';
+      if (r.類別 === '交通') return `<div class="stop ride" ${go}><div class="t">${esc(r.時間)}</div><div class="dot"><i></i></div>
+        <div class="what">${num(i)}<span class="move-chip">${modeIcon(r)} ${esc(r.項目)}</span>${r.地點 ? `<div class="where">${esc(r.地點)}${r.交通 ? '・' + esc(r.交通) : ''}</div>` : ''}</div></div>`;
+      const cls = r.類別 === '餐飲' ? 'food' : r.類別 === '住宿' ? 'hotel' : 'sight';
+      const ic = r.類別 === '餐飲' ? '🍜 ' : r.類別 === '住宿' ? '🏨 ' : r.類別 === '購物' ? '🛍️ ' : '📍 ';
+      return `<div class="stop ${cls}" ${go}><div class="t">${esc(r.時間)}</div><div class="dot"><i></i></div>
+        <div class="what">${num(i)}${ic}${esc(r.項目)}${where}</div></div>`;
+    });
+    if (tonight) stops.push(`<div class="stop hotel" data-go="${date}|hotel"><div class="t">夜</div><div class="dot"><i></i></div><div class="what">🏨 住 ${esc(hotelName(tonight))}<div class="where">${esc(tonight.地點)}</div></div></div>`);
+    return `<div class="card map-card ${date === localISO(new Date()) ? 'today' : ''}" id="map-${date}">
+      <div class="day-head"><span class="dayno">Day ${n + 1}</span><h2>${fmtDay(date)}</h2>${day?.標題 ? `<span class="title">${esc(day.標題)}</span>` : ''}</div>
+      <div class="zoom-wrap">
+        <div class="tiles" aria-hidden="true"></div>
+        <svg class="zoom" data-date="${date}" role="img" aria-label="${fmtDay(date)} 路線簡圖，可以兩指縮放"></svg>
+        ${USE_TILES ? '<div class="osm-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors・<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a></div><div class="tile-msg" hidden>⚠️ 底圖載不到（地圖網站沒有回應），先顯示簡圖</div>' : '<div class="tile-msg">ℹ️ 這個版本是本機檔案，沒有底圖</div>'}
+        <div class="zoom-btns"><button type="button" data-zoom-in="${date}" aria-label="放大">＋</button><button type="button" data-zoom-out="${date}" aria-label="縮小">－</button><button type="button" data-zoom-fit="${date}" aria-label="整天">⤢</button></div>
+      </div>
+      <div class="zoom-chips">${towns.map(t => `<button type="button" data-zoom-town="${date}|${t}">🔍 ${t}</button>`).join('')}<button type="button" data-zoom-all="${date}">🗾 全區</button></div>
+      <div class="map-legend"><span><i class="lg sight"></i>景點</span><span><i class="lg food"></i>餐飲</span><span><i class="lg ride"></i>交通</span><span><i class="lg hotel"></i>住宿</span><span><i class="lg lg-shot"></i>📷 拍攝點</span></div>
+      <div class="line">${stops.join('')}</div>
+      ${d.shots.length ? `<div class="shot-go">📷 今日鏡號：${d.shots.map(s => `<button type="button" class="chip-btn ${s.done ? 'done' : ''}" data-go="${date}|${s.shot}">${esc(s.shot)}</button>`).join('')}</div>` : ''}
+      ${alt.length ? `<div class="map-alt">☔ 備案：${alt.map(r => esc(r.項目)).join('；')}</div>` : ''}
+    </div>`;
+  }).join('') || '<div class="card empty">沒有行程資料</div>';
+  box.querySelectorAll('svg.zoom').forEach(svg => { mapObserver.observe(svg); drawMap(svg.dataset.date); });
+}
+
+// 地圖出現或改變大小時重畫（分頁一開始是隱藏的，寬度是 0）
+const mapObserver = new ResizeObserver(list => list.forEach(e => drawMap(e.target.dataset.date)));
+
+// 兩指縮放、拖曳、滾輪、雙擊
+(() => {
+  const ptrs = new Map(); let last = null, lastTap = 0;
+  const svgOf = e => e.target.closest?.('svg.zoom');
+  document.addEventListener('pointerdown', e => {
+    const svg = svgOf(e); if (!svg) return;
+    svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, svg });
+    if (ptrs.size === 1) {
+      const now = Date.now();
+      if (now - lastTap < 300) { const r = svg.getBoundingClientRect(); zoomAt(svg.dataset.date, 2, e.clientX - r.left, e.clientY - r.top); }
+      lastTap = now;
+    }
+    last = null;
+  });
+  document.addEventListener('pointermove', e => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const svg = p.svg, date = svg.dataset.date, st = mapDays[date], r = svg.getBoundingClientRect();
+    p.x = e.clientX; p.y = e.clientY;
+    const list = [...ptrs.values()];
+    if (list.length === 1) {
+      if (last) { st.cx -= (p.x - last.x) / st.k; st.cy -= (p.y - last.y) / st.k; drawMap(date); }
+      last = { x: p.x, y: p.y, d: 0 };
+    } else if (list.length >= 2) {
+      const [a, b] = list, d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+      if (last && last.d) {
+        st.cx -= (mx - last.mx) / st.k; st.cy -= (my - last.my) / st.k;
+        zoomAt(date, d / last.d, mx, my);
+      }
+      last = { d, mx, my };
+    }
+  });
+  const up = e => {
+    const p = ptrs.get(e.pointerId);
+    ptrs.delete(e.pointerId); last = null;
+    if (!p || e.type !== 'pointerup' || ptrs.size || Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 8) return;
+    // 沒有拖動的單點：點到景點就開 Google 地圖
+    const hit = [...p.svg.querySelectorAll('.pt')].find(g => {
+      const c = g.querySelector('circle').getBoundingClientRect();
+      return Math.hypot(e.clientX - (c.left + c.width / 2), e.clientY - (c.top + c.height / 2)) < Math.max(14, c.width / 2 + 6);
+    });
+    if (!hit) return;
+    const q = mapDays[p.svg.dataset.date].pts[Number(hit.dataset.i)];
+    if (q?.ll) openGoogleMaps(q);
+  };
+  const openGoogleMaps = q => {
+    const name = String(q.gname || q.name).replace(/^🏨\s*/, '');
+    // 用座標查，位置最準；Google 地圖會顯示附近的店家、景點，也可以直接導航
+    const url = `https://www.google.com/maps/search/?api=1&query=${q.ll[0]},${q.ll[1]}`;
+    if (confirm(`用 Google 地圖打開「${name}」？`)) window.open(url, '_blank', 'noopener');
+  };
+  document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  document.addEventListener('wheel', e => {
+    const svg = svgOf(e); if (!svg) return;
+    e.preventDefault();
+    const r = svg.getBoundingClientRect();
+    zoomAt(svg.dataset.date, Math.exp(-e.deltaY / 300), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-zoom-in],[data-zoom-out],[data-zoom-fit],[data-zoom-all],[data-zoom-town],[data-go]');
+    if (!b) return;
+    const ds = b.dataset;
+    if (ds.zoomIn) return zoomAt(ds.zoomIn, 2);
+    if (ds.zoomOut) return zoomAt(ds.zoomOut, 0.5);
+    const date = (ds.zoomFit || ds.zoomAll || ds.zoomTown || ds.go).split('|')[0];
+    const st = mapDays[date], svg = document.querySelector(`#map-${date} svg.zoom`);
+    const w = svg.clientWidth, h = svg.clientHeight;
+    if (ds.zoomFit) fitView(st, w, h);
+    else if (ds.zoomAll) fitView(st, w, h, Object.values(MAP_TOWNS).map(ll => toKm(...ll)));
+    else if (ds.zoomTown) {
+      const c = toKm(...MAP_TOWNS[ds.zoomTown.split('|')[1]]);
+      fitView(st, w, h, st.pts.map(p => p.km).filter(p => Math.hypot(p[0] - c[0], p[1] - c[1]) < 6));
+      st.k = Math.max(st.k, 60);
+    } else {
+      // 點時間軸的某一列：地圖移到那個點並放大
+      const key = ds.go.split('|')[1];
+      const p = key === 'hotel' ? [...st.pts].reverse().find(q => q.kind === 'hotel') : st.pts.find(q => q.shot === key) || st.pts.find(q => q.kind !== 'shot' && String(q.n) === key);
+      if (!p) return;
+      st.cx = p.km[0]; st.cy = p.km[1]; st.k = Math.max(st.k, 160);
+      svg.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+    drawMap(date);
+  });
+})();
+
 function renderEvents() {
   const list = rows('祭典');
   $('#tab-events').innerHTML = `<div class="card">${list.map(e => `
@@ -1052,7 +1513,7 @@ function renderChecklist() {
 }
 
 function render() {
-  renderNotice(); renderStats(); renderDays(); renderShots(); renderInfo(); renderTransport();
+  renderNotice(); renderStats(); renderDays(); renderShots(); renderInfo(); renderMap(); renderTransport();
   renderLodging(); renderBudget(); renderJournal(); renderEvents(); renderChecklist();
   renderCountdown(); labelTables();
 }
@@ -1154,8 +1615,8 @@ $('#editForm').addEventListener('submit', async e => {
 $('#editCancel').addEventListener('click', () => $('#editDialog').close());
 
 /* ================= Clicks ================= */
-const TAB_NAMES = ['info', 'overview', 'shots', 'transport', 'lodging', 'budget', 'journal', 'events', 'checklist'];
-const TAB_TITLES = { overview: '全行程', info: '總覽', shots: '拍攝計畫', transport: '交通', lodging: '住宿',
+const TAB_NAMES = ['info', 'overview', 'map', 'shots', 'transport', 'lodging', 'budget', 'journal', 'events', 'checklist'];
+const TAB_TITLES = { overview: '全行程', info: '總覽', map: '每日路線簡圖', shots: '拍攝計畫', transport: '交通', lodging: '住宿',
   budget: '每日結算', journal: '心情小語', events: '季節與祭典', checklist: '清單' };
 function showTab(name) {
   $('#pageTitle').textContent = TAB_TITLES[name] || '';
@@ -1396,9 +1857,28 @@ addEventListener('scroll', () => {
   if (!scrolled && y > 90) { scrolled = true; document.body.classList.add('scrolled'); }
   else if (scrolled && y < 10) { scrolled = false; document.body.classList.remove('scrolled'); }
 }, { passive: true });
+// Android App 裡：匯出 Excel、列印用不了，先拿掉
+if (window.AndroidBridge) ['#btnExcel', '#btnPrint'].forEach(q => $(q)?.remove());
+// 旅行期間（11/11–11/25）每天打開，直接跳到「簡圖」當天那張圖卡；其他日子照舊從總覽開始
+let jumpedFor = '', userMoved = false;
+['touchstart', 'wheel', 'keydown'].forEach(ev => addEventListener(ev, () => { userMoved = true; }, { passive: true }));
+function jumpToToday() {
+  const today = localISO(new Date());
+  if (today < TRIP.start || today > TRIP.end) return false;
+  jumpedFor = today; userMoved = false;
+  showTab('map');
+  requestAnimationFrame(() => document.getElementById('map-' + today)?.scrollIntoView({ block: 'start' }));
+  return true;
+}
 const startTab = location.hash.slice(1);
-showTab(TAB_NAMES.includes(startTab) ? startTab : 'info');
-loadData();
+if (!jumpToToday()) showTab(TAB_NAMES.includes(startTab) ? startTab : 'info');
+// 線上版資料讀完會重畫，使用者還沒動過就再對準一次當天
+loadData().then(() => { if (jumpedFor && !userMoved) jumpToToday(); });
+// App 放在背景隔天再打開，也會跳到新的一天
+document.addEventListener('visibilitychange', () => {
+  const t = localISO(new Date());
+  if (!document.hidden && t >= TRIP.start && t <= TRIP.end && jumpedFor !== t) { render(); jumpToToday(); }
+});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
