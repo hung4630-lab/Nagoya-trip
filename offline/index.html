@@ -145,6 +145,8 @@
   svg.zoom.on-tiles .lbl { stroke: rgba(255,255,255,.95); stroke-width: 4px; }
   .osm-credit { position: absolute; right: 6px; bottom: 4px; font-size: 10px; background: rgba(255,255,255,.85); padding: 1px 6px; border-radius: 6px; color: #555; }
   .osm-credit a { color: #555; }
+  .tile-msg { position: absolute; left: 8px; top: 8px; right: 56px; font-size: 12px; background: rgba(255,248,225,.95); color: #7a5b00; padding: 4px 8px; border-radius: 8px; pointer-events: none; }
+  .tile-msg[hidden] { display: none; }
   .zoom-btns { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
   .zoom-btns button { width: 34px; height: 34px; border-radius: 12px; border: none; background: rgba(255,255,255,.92);
                       box-shadow: 0 2px 6px rgba(0,0,0,.12); font-size: 18px; font-weight: 800; color: var(--navy); cursor: pointer; }
@@ -1095,10 +1097,21 @@ function fitView(st, w, h, which) {
 
 // OpenStreetMap 底圖：只在網頁是 http/https 時使用（單機檔案、App 單機版沒有底圖，維持簡圖）
 const USE_TILES = /^https?:$/.test(location.protocol);
+const tileOK = {}, tileBad = {};
+function tileStatus(date, ok) {
+  ok ? (tileOK[date] = (tileOK[date] || 0) + 1) : (tileBad[date] = (tileBad[date] || 0) + 1);
+  const el = document.querySelector(`#map-${date} .tile-msg`);
+  if (el) el.hidden = !(tileBad[date] && !tileOK[date]);
+}
 function drawTiles(date, st, w, h) {
   const layer = document.querySelector(`#map-${date} .tiles`);
   if (!layer) return false;
-  if (!USE_TILES || !navigator.onLine) { layer.innerHTML = ''; return false; }
+  if (!USE_TILES || !navigator.onLine) {
+    layer.innerHTML = '';
+    const m = document.querySelector(`#map-${date} .tile-msg`);
+    if (m && USE_TILES) { m.textContent = '⚠️ 目前沒有網路，先顯示簡圖'; m.hidden = false; }
+    return false;
+  }
   const WORLD = 2 * Math.PI * EARTH_R;
   const z = Math.max(3, Math.min(18, Math.round(Math.log2(st.k * WORLD / 256))));
   const n = 2 ** z, tkm = WORLD / n, size = tkm * st.k;
@@ -1112,7 +1125,13 @@ function drawTiles(date, st, w, h) {
     let img = layer.querySelector(`img[data-k="${key}"]`);
     if (!img) {
       img = document.createElement('img'); img.dataset.k = key; img.alt = ''; img.draggable = false;
-      img.onerror = () => img.remove();
+      img.onload = () => tileStatus(date, true);
+      img.onerror = () => {
+        // OpenStreetMap 載不到時，改用日本國土地理院的地圖；再不行才拿掉
+        const zz = +key.split('/')[0];
+        if (!img.dataset.alt && zz >= 5) { img.dataset.alt = '1'; img.src = `https://cyberjapandata.gsi.go.jp/xyz/std/${key}.png`; }
+        else { img.remove(); tileStatus(date, false); }
+      };
       img.src = `https://tile.openstreetmap.org/${key}.png`; layer.appendChild(img);
     }
     img.style.cssText = `left:${(w / 2 + (tx - fx) * size).toFixed(1)}px;top:${(h / 2 + (ty - fy) * size).toFixed(1)}px;width:${size + .5}px;height:${size + .5}px`;
@@ -1216,7 +1235,7 @@ function renderMap() {
       <div class="zoom-wrap">
         <div class="tiles" aria-hidden="true"></div>
         <svg class="zoom" data-date="${date}" role="img" aria-label="${fmtDay(date)} 路線簡圖，可以兩指縮放"></svg>
-        ${USE_TILES ? '<div class="osm-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>' : ''}
+        ${USE_TILES ? '<div class="osm-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors・<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a></div><div class="tile-msg" hidden>⚠️ 底圖載不到（地圖網站沒有回應），先顯示簡圖</div>' : '<div class="tile-msg">ℹ️ 這個版本是本機檔案，沒有底圖</div>'}
         <div class="zoom-btns"><button type="button" data-zoom-in="${date}" aria-label="放大">＋</button><button type="button" data-zoom-out="${date}" aria-label="縮小">－</button><button type="button" data-zoom-fit="${date}" aria-label="整天">⤢</button></div>
       </div>
       <div class="zoom-chips">${towns.map(t => `<button type="button" data-zoom-town="${date}|${t}">🔍 ${t}</button>`).join('')}<button type="button" data-zoom-all="${date}">🗾 全區</button></div>
