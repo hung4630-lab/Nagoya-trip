@@ -1,6 +1,6 @@
 // 讓網頁可以「加到主畫面」並在沒網路時打開上次的畫面。
 // 只快取這個網站自己的檔案；試算表資料（script.google.com）一律走網路，不快取。
-const CACHE = 'trip-offline-v7';
+const CACHE = 'trip-offline-v8';
 const SHELL = ['./', './index.html', './manifest.webmanifest', '../icons/icon-192.png', '../icons/icon-512.png', '../icons/favicon.png', '../icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
