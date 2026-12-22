@@ -137,6 +137,14 @@
   svg.zoom .lbl { font-size: 12px; font-weight: 700; fill: #22303a; paint-order: stroke; stroke: rgba(255,255,255,.9); stroke-width: 3.5px; }
   svg.zoom .scale path { stroke: #6a7884; stroke-width: 2; }
   svg.zoom .scale text { font-size: 10px; fill: #6a7884; }
+  .zoom-wrap { background: linear-gradient(180deg, #f4f9ff 0%, #eaf3fb 100%); border-radius: 16px; }
+  .zoom-wrap .tiles { position: absolute; inset: 0; overflow: hidden; border-radius: 16px; pointer-events: none; }
+  .zoom-wrap .tiles img { position: absolute; max-width: none; user-select: none; }
+  svg.zoom { position: relative; }
+  svg.zoom.on-tiles { background: transparent; }
+  svg.zoom.on-tiles .lbl { stroke: rgba(255,255,255,.95); stroke-width: 4px; }
+  .osm-credit { position: absolute; right: 6px; bottom: 4px; font-size: 10px; background: rgba(255,255,255,.85); padding: 1px 6px; border-radius: 6px; color: #555; }
+  .osm-credit a { color: #555; }
   .zoom-btns { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
   .zoom-btns button { width: 34px; height: 34px; border-radius: 12px; border: none; background: rgba(255,255,255,.92);
                       box-shadow: 0 2px 6px rgba(0,0,0,.12); font-size: 18px; font-weight: 800; color: var(--navy); cursor: pointer; }
@@ -1029,9 +1037,11 @@ const PLACES = [
 // 飯店位置（依飯店名稱判斷）；「納屋橋」那間假設是くれたけインプレミアム名古屋納屋橋
 const HOTEL_POS = [[/comfort|舒適/i, 35.1723, 136.8774], [/chinsun|chisun|チサン|高山/i, 36.1417, 137.2528],
   [/大江戶|大江戸|下呂/, 35.8065, 137.2367], [/納屋橋|名古屋/, 35.1677, 136.8913]];
-const MAP_LAT0 = 35.7, KM_LON = 111.32 * Math.cos(MAP_LAT0 * Math.PI / 180), KM_LAT = 110.57;
-const toKm = (lat, lon) => [(lon - 136.9) * KM_LON, (MAP_LAT0 - lat) * KM_LAT];
-const findPlace = text => { const p = PLACES.find(([, re]) => re.test(text)); return p ? { name: p[0], km: toKm(p[2], p[3]) } : null; };
+// 座標用 Web Mercator（單位：公里，和 OpenStreetMap 底圖同一種投影）
+const EARTH_R = 6378.137, MERC = lat => EARTH_R * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+const MAP_X0 = 136.9 * Math.PI / 180 * EARTH_R, MAP_Y0 = MERC(35.7), MAP_COS = Math.cos(35.7 * Math.PI / 180);
+const toKm = (lat, lon) => [lon * Math.PI / 180 * EARTH_R - MAP_X0, MAP_Y0 - MERC(lat)];
+const findPlace = text => { const p = PLACES.find(([, re]) => re.test(text)); return p ? { name: p[0], km: toKm(p[2], p[3]), ll: [p[2], p[3]] } : null; };
 const placeOfRow = r => {
   const arrow = [r.地點, r.項目].map(x => String(x || '')).find(x => x.includes('→'));
   // 「地點」寫的是具體地方（沒有箭頭）就用它，例如巴士站；否則用箭頭的起點
@@ -1047,7 +1057,7 @@ const destOfRow = r => {
 const hotelPlace = h => {
   if (!h) return null;
   const name = hotelName(h), hit = HOTEL_POS.find(([re]) => re.test(name)) || HOTEL_POS.find(([re]) => re.test(h.地點));
-  return hit ? { name: '🏨 ' + name, km: toKm(hit[1], hit[2]), hotel: true } : null;
+  return hit ? { name: '🏨 ' + name, km: toKm(hit[1], hit[2]), ll: [hit[1], hit[2]], gname: name, hotel: true } : null;
 };
 const modeIcon = r => {
   const t = `${r.項目 || ''} ${r.交通 || ''}`;
@@ -1100,16 +1110,46 @@ function fitView(st, w, h, which) {
   st.cx += 45 / st.k;
 }
 
+// OpenStreetMap 底圖：只在網頁是 http/https 時使用（單機檔案、App 單機版沒有底圖，維持簡圖）
+const USE_TILES = /^https?:$/.test(location.protocol);
+function drawTiles(date, st, w, h) {
+  const layer = document.querySelector(`#map-${date} .tiles`);
+  if (!layer) return false;
+  if (!USE_TILES || !navigator.onLine) { layer.innerHTML = ''; return false; }
+  const WORLD = 2 * Math.PI * EARTH_R;
+  const z = Math.max(3, Math.min(18, Math.round(Math.log2(st.k * WORLD / 256))));
+  const n = 2 ** z, tkm = WORLD / n, size = tkm * st.k;
+  const ax = st.cx + MAP_X0 + WORLD / 2, an = MAP_Y0 - st.cy;           // 中心點的絕對座標
+  const fx = ax / tkm, fy = (WORLD / 2 - an) / tkm;                       // 中心點在第幾塊圖磚
+  const x0 = Math.floor(fx - w / 2 / size), x1 = Math.floor(fx + w / 2 / size);
+  const y0 = Math.max(0, Math.floor(fy - h / 2 / size)), y1 = Math.min(n - 1, Math.floor(fy + h / 2 / size));
+  const keep = new Set();
+  for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) {
+    const key = `${z}/${((tx % n) + n) % n}/${ty}`; keep.add(key);
+    let img = layer.querySelector(`img[data-k="${key}"]`);
+    if (!img) {
+      img = document.createElement('img'); img.dataset.k = key; img.alt = ''; img.draggable = false;
+      img.onerror = () => img.remove();
+      img.src = `https://tile.openstreetmap.org/${key}.png`; layer.appendChild(img);
+    }
+    img.style.cssText = `left:${(w / 2 + (tx - fx) * size).toFixed(1)}px;top:${(h / 2 + (ty - fy) * size).toFixed(1)}px;width:${size + .5}px;height:${size + .5}px`;
+  }
+  layer.querySelectorAll('img').forEach(i => keep.has(i.dataset.k) || i.remove());
+  return true;
+}
+
 function drawMap(date) {
   const st = mapDays[date], svg = document.querySelector(`#map-${date} svg.zoom`);
   if (!st || !svg) return;
   const w = svg.clientWidth, h = svg.clientHeight;
   if (!w) return;
   if (!st.fitted) { fitView(st, w, h); st.fitted = true; }
+  const tiles = drawTiles(date, st, w, h);
+  svg.classList.toggle('on-tiles', tiles);
   const S = ([x, y]) => [w / 2 + (x - st.cx) * st.k, h / 2 + (y - st.cy) * st.k];
   const k = st.k, out = [];
   // 裝飾：北阿爾卑斯雪山（縮小時才畫）
-  if (k < 40) [[36.33, 137.74], [36.25, 137.72], [36.40, 137.78], [36.12, 137.68]].forEach(([la, lo]) => {
+  if (k < 40 && !tiles) [[36.33, 137.74], [36.25, 137.72], [36.40, 137.78], [36.12, 137.68]].forEach(([la, lo]) => {
     const [x, y] = S(toKm(la, lo));
     out.push(`<path d="M${x - 15} ${y + 12} L${x} ${y - 10} L${x + 15} ${y + 12} Z" fill="#dbe6f1"/><path d="M${x - 6} ${y - 2} L${x} ${y - 10} L${x + 6} ${y - 2} Z" fill="#fff"/>`);
   });
@@ -1135,7 +1175,7 @@ function drawMap(date) {
       if (c) { x += Math.cos(c * 2.1) * 9 * Math.min(1, k / 60); y += Math.sin(c * 2.1) * 9 * Math.min(1, k / 60); }
       if (x < -20 || x > w + 20 || y < -20 || y > h + 20) return;
       const r = k >= 25 ? 9 : 5;
-      out.push(`<g class="pt ${p.kind} ${p.opt ? 'opt' : ''}" data-n="${p.n || ''}"><circle cx="${x}" cy="${y}" r="${r}"/>${k >= 25
+      out.push(`<g class="pt ${p.kind} ${p.opt ? 'opt' : ''}" data-i="${st.pts.indexOf(p)}"><circle cx="${x}" cy="${y}" r="${r}"/>${k >= 25
         ? `<text class="num" x="${x}" y="${y + 3.5}">${p.kind === 'hotel' && !p.n ? '宿' : p.n}</text>` : ''}</g>`);
       if (k >= 45) {
         const tw = [...p.label].reduce((s, ch) => s + (ch.charCodeAt(0) > 255 ? 12 : 6.5), 0);
@@ -1148,8 +1188,9 @@ function drawMap(date) {
     });
   }
   // 比例尺
-  const nice = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].find(d => d * k >= 50) || 50;
-  out.push(`<g class="scale"><path d="M12 ${h - 14} h${nice * k}"/><text x="12" y="${h - 20}">${nice < 1 ? nice * 1000 + ' m' : nice + ' km'}</text></g>`);
+  const kr = k / MAP_COS;   // 每「實際公里」幾個像素
+  const nice = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].find(d => d * kr >= 50) || 50;
+  out.push(`<g class="scale"><path d="M12 ${h - 14} h${nice * kr}"/><text x="12" y="${h - 20}">${nice < 1 ? nice * 1000 + ' m' : nice + ' km'}</text></g>`);
   svg.innerHTML = out.join('');
 }
 
@@ -1190,7 +1231,9 @@ function renderMap() {
     return `<div class="card map-card ${date === localISO(new Date()) ? 'today' : ''}" id="map-${date}">
       <div class="day-head"><span class="dayno">Day ${n + 1}</span><h2>${fmtDay(date)}</h2>${day?.標題 ? `<span class="title">${esc(day.標題)}</span>` : ''}</div>
       <div class="zoom-wrap">
+        <div class="tiles" aria-hidden="true"></div>
         <svg class="zoom" data-date="${date}" role="img" aria-label="${fmtDay(date)} 路線簡圖，可以兩指縮放"></svg>
+        ${USE_TILES ? '<div class="osm-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>' : ''}
         <div class="zoom-btns"><button type="button" data-zoom-in="${date}" aria-label="放大">＋</button><button type="button" data-zoom-out="${date}" aria-label="縮小">－</button><button type="button" data-zoom-fit="${date}" aria-label="整天">⤢</button></div>
       </div>
       <div class="zoom-chips">${towns.map(t => `<button type="button" data-zoom-town="${date}|${t}">🔍 ${t}</button>`).join('')}<button type="button" data-zoom-all="${date}">🗾 全區</button></div>
@@ -1210,7 +1253,7 @@ const mapObserver = new ResizeObserver(list => list.forEach(e => drawMap(e.targe
   const svgOf = e => e.target.closest?.('svg.zoom');
   document.addEventListener('pointerdown', e => {
     const svg = svgOf(e); if (!svg) return;
-    svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, svg });
+    svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, svg });
     if (ptrs.size === 1) {
       const now = Date.now();
       if (now - lastTap < 300) { const r = svg.getBoundingClientRect(); zoomAt(svg.dataset.date, 2, e.clientX - r.left, e.clientY - r.top); }
@@ -1235,7 +1278,25 @@ const mapObserver = new ResizeObserver(list => list.forEach(e => drawMap(e.targe
       last = { d, mx, my };
     }
   });
-  const up = e => { ptrs.delete(e.pointerId); last = null; };
+  const up = e => {
+    const p = ptrs.get(e.pointerId);
+    ptrs.delete(e.pointerId); last = null;
+    if (!p || e.type !== 'pointerup' || ptrs.size || Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 8) return;
+    // 沒有拖動的單點：點到景點就開 Google 地圖
+    const hit = [...p.svg.querySelectorAll('.pt')].find(g => {
+      const c = g.querySelector('circle').getBoundingClientRect();
+      return Math.hypot(e.clientX - (c.left + c.width / 2), e.clientY - (c.top + c.height / 2)) < Math.max(14, c.width / 2 + 6);
+    });
+    if (!hit) return;
+    const q = mapDays[p.svg.dataset.date].pts[Number(hit.dataset.i)];
+    if (q?.ll) openGoogleMaps(q);
+  };
+  const openGoogleMaps = q => {
+    const name = String(q.gname || q.name).replace(/^🏨\s*/, '');
+    // 用座標查，位置最準；Google 地圖會顯示附近的店家、景點，也可以直接導航
+    const url = `https://www.google.com/maps/search/?api=1&query=${q.ll[0]},${q.ll[1]}`;
+    if (confirm(`用 Google 地圖打開「${name}」？`)) window.open(url, '_blank', 'noopener');
+  };
   document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
   document.addEventListener('wheel', e => {
     const svg = svgOf(e); if (!svg) return;
