@@ -1115,15 +1115,22 @@ async function buildReport(files) {
   ]);
 }
 async function exportReport(btn, files) {
-  if (window.AndroidBridge) { toast('App 裡不能存 Word 檔，請用電腦或手機瀏覽器打開網頁再匯出', true); return; }
+  if (window.AndroidBridge && !window.AndroidBridge.saveBase64) { toast('這個版本的 App 還不能存 Word 檔，請安裝新版 App，或用瀏覽器打開網頁匯出', true); return; }
   btn.disabled = true; const old = btn.textContent; btn.textContent = '產生中…';
   try {
     const blob = await buildReport(files);
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-    a.download = `${TRIP.title}_心情小語報告.docx`; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    const fname = `${TRIP.title}_心情小語報告.docx`;
+    if (window.AndroidBridge?.saveBase64) {
+      // App 裡：交給手機的「儲存到…」畫面
+      const b64 = await new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => fail(r.error); r.readAsDataURL(blob); });
+      window.AndroidBridge.saveBase64(fname, blob.type, b64);
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    }
     const st = buildReport.stats;
-    toast(files && files.length ? `Word 報告已下載（${st.matched}／${st.wanted} 張換成原圖，其餘用小圖）` : 'Word 報告已下載');
+    toast(files && files.length ? `Word 報告已產生（${st.matched}／${st.wanted} 張換成原圖，其餘用小圖）` : 'Word 報告已產生');
   } catch (err) { toast('匯出失敗：' + err.message, true); }
   finally { btn.disabled = false; btn.textContent = old; }
 }
@@ -1731,7 +1738,6 @@ const bkInfo = () => {
 $('#btnSettings').addEventListener('click', () => { bkInfo(); $('#settingsDialog').showModal(); });
 $('#settingsCancel').addEventListener('click', () => $('#settingsDialog').close());
 // Android App 版：用系統的「儲存檔案」畫面；匯出 Excel、列印在 App 裡不能用
-if (window.AndroidBridge) ['#btnExcel', '#btnPrint'].forEach(q => $(q)?.remove());
 $('#bkDownload').addEventListener('click', () => {
   if (window.AndroidBridge) {
     AndroidBridge.saveFile(`旅行手帳備份-${localISO(new Date())}.json`, JSON.stringify({ app: 'nagoya-trip-offline', saved: new Date().toISOString(), data }, null, 1));
