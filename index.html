@@ -147,6 +147,8 @@
   .osm-credit a { color: #555; }
   .tile-msg { position: absolute; left: 8px; top: 8px; right: 56px; font-size: 12px; background: rgba(255,248,225,.95); color: #7a5b00; padding: 4px 8px; border-radius: 8px; pointer-events: none; }
   .tile-msg[hidden] { display: none; }
+  .report-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .report-card .muted { color: var(--muted); font-size: .9em; }
   .zoom-btns { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
   .zoom-btns button { width: 34px; height: 34px; border-radius: 12px; border: none; background: rgba(255,255,255,.92);
                       box-shadow: 0 2px 6px rgba(0,0,0,.12); font-size: 18px; font-weight: 800; color: var(--navy); cursor: pointer; }
@@ -971,7 +973,9 @@ document.addEventListener('click', async e => {
 
 function renderJournal() {
   const list = rows('心情');
-  $('#tab-journal').innerHTML = tripDates().map(date => {
+  const nNotes = list.length, nPhotos = list.reduce((n, j) => n + photosOf(j.照片ID).length, 0);
+  $('#tab-journal').innerHTML = `<div class="card report-card"><div><b>📄 旅行報告</b><span class="muted">　${nNotes} 則心情・${nPhotos} 張照片，每天一頁，附當天行程</span></div>
+    <button type="button" class="btn primary" data-export-report>匯出 Word 報告</button></div>` + tripDates().map(date => {
     const notes = sortByTime(list.filter(j => j.日期 === date));
     const inTrip = date >= TRIP.start && date <= TRIP.end;
     const dayNo = inTrip ? 'Day ' + (Math.round((parseDate(date) - parseDate(TRIP.start)) / 864e5) + 1) : '';
@@ -991,6 +995,119 @@ function renderJournal() {
     </div>`;
   }).join('');
 }
+
+
+/* ================= 心情小語 → Word 報告（.docx，在瀏覽器裡直接產生，不需網路） ================= */
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+// 最簡單的 zip（不壓縮）：docx 本身就是一個 zip
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let offset = 0;
+  const u16 = n => [n & 255, (n >>> 8) & 255], u32 = n => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+  for (const f of files) {
+    const name = enc.encode(f.name), data = typeof f.data === 'string' ? enc.encode(f.data) : f.data, crc = crc32(data);
+    const common = [...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)];
+    const local = new Uint8Array([...u32(0x04034b50), ...common]);
+    parts.push(local, name, data);
+    central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...common, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), name);
+    offset += local.length + name.length + data.length;
+  }
+  const size = central.reduce((n, p) => n + p.length, 0);
+  const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(size), ...u32(offset), ...u16(0)]);
+  return new Blob([...parts, ...central, end], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+const xmlEsc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+const imgSize = src => new Promise(ok => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.onerror = () => ok([4, 3]); i.src = src; });
+const dataBytes = src => Uint8Array.from(atob(src.split(',')[1]), c => c.charCodeAt(0));
+
+async function buildReport() {
+  const media = [], rels = [];
+  const run = (t, o = {}) => `<w:r><w:rPr>${o.b ? '<w:b/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}${o.sz ? `<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>` : ''}</w:rPr><w:t xml:space="preserve">${xmlEsc(t)}</w:t></w:r>`;
+  const para = (runs, o = {}) => `<w:p><w:pPr>${o.style ? `<w:pStyle w:val="${o.style}"/>` : ''}${o.center ? '<w:jc w:val="center"/>' : ''}${o.after != null ? `<w:spacing w:after="${o.after}"/>` : ''}${o.indent ? `<w:ind w:left="${o.indent}"/>` : ''}${o.pageBreak ? '<w:pageBreakBefore/>' : ''}</w:pPr>${runs}</w:p>`;
+  const lines = (text, o) => String(text ?? '').split(/\r?\n/).map(l => para(run(l, o), { after: 60 })).join('');
+  async function pic(src, cmWidth) {
+    const n = media.length + 1, [w, h] = await imgSize(src);
+    const ext = /^data:image\/png/.test(src) ? 'png' : 'jpeg';
+    media.push({ name: `word/media/image${n}.${ext}`, data: dataBytes(src) });
+    rels.push(`<Relationship Id="rIdImg${n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${n}.${ext}"/>`);
+    const cx = Math.round(cmWidth * 360000), cy = Math.round(cx * h / w);
+    return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="照片${n}"/>
+<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+<pic:nvPicPr><pic:cNvPr id="${n}" name="image${n}.${ext}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg${n}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>
+<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+  }
+  const notesAll = rows('心情'), dates = tripDates();
+  const photoCount = notesAll.reduce((n, j) => n + photosOf(j.照片ID).length, 0);
+  let body = '';
+  // 封面
+  body += para('', { after: 2400 });
+  body += para(run(TRIP.title, { b: true, sz: 56, color: '34639A' }), { center: true, after: 200 });
+  body += para(run(`${TRIP.start.replace(/-/g, '/')} – ${TRIP.end.replace(/-/g, '/')}`, { sz: 28, color: '666666' }), { center: true, after: 200 });
+  body += para(run(`旅行心情小語・${notesAll.length} 則・${photoCount} 張照片`, { sz: 24, color: '888888' }), { center: true });
+  for (const date of dates) {
+    const notes = sortByTime(notesAll.filter(j => j.日期 === date));
+    const plan = sortByTime(rows('行程').filter(r => r.日期 === date));
+    if (!notes.length && !plan.length) continue;
+    const inTrip = date >= TRIP.start && date <= TRIP.end;
+    const dayNo = inTrip ? `Day ${Math.round((parseDate(date) - parseDate(TRIP.start)) / 864e5) + 1}　` : '';
+    const title = rows('每日').find(d => d.日期 === date)?.標題;
+    const d = parseDate(date);
+    body += para(run(`${dayNo}${d.getMonth() + 1}/${d.getDate()}（${WEEK[d.getDay()]}）${title ? '　' + title : ''}`), { style: 'Heading1', pageBreak: true });
+    if (!notes.length) body += para(run('（這天沒有寫心情小語）', { color: '999999' }));
+    for (const j of notes) {
+      if (j.時間) body += para(run('🕒 ' + j.時間, { b: true, color: 'C2577A' }), { after: 60 });
+      if (String(j.文字 ?? '').trim()) body += lines(j.文字, { sz: 24 });
+      const ps = photosOf(j.照片ID);
+      // 照片：一張就放大，兩張以上每列兩張
+      if (ps.length === 1) body += para(await pic(ps[0], 13), { center: true, after: 200 });
+      for (let i = 0; ps.length > 1 && i < ps.length; i += 2) {
+        let r = await pic(ps[i], 8.1);
+        if (ps[i + 1]) r += run('  ') + await pic(ps[i + 1], 8.1);
+        body += para(r, { center: true, after: 120 });
+      }
+      body += para('', { after: 120 });
+    }
+    if (plan.length) {
+      body += para(run('當天行程'), { style: 'Heading2' });
+      for (const r of plan) {
+        const extra = [r.地點, r.交通].filter(Boolean).join('・');
+        body += para(run((r.時間 ? r.時間 + '　' : '') + r.項目, { sz: 19, color: '555555' }) + (extra ? run('（' + extra + '）', { sz: 17, color: '999999' }) : ''), { after: 20, indent: 200 });
+      }
+      const stay = lodgingOn(date);
+      if (stay) body += para(run('🏨 住宿：' + ((typeof hotelName === 'function' && hotelName(stay)) || stay.住宿名稱 || stay.地點 || ''), { sz: 19, color: '555555' }), { indent: 200 });
+    }
+  }
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const font = '<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="微軟正黑體" w:cs="Calibri"/>';
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:docDefaults><w:rPrDefault><w:rPr>${font}<w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="zh-TW" w:eastAsia="zh-TW"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
+<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="4" w:color="E89BB5"/></w:pBdr><w:spacing w:before="0" w:after="240"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="34639A"/><w:sz w:val="36"/><w:szCs w:val="36"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:color w:val="7D9DB8"/><w:sz w:val="24"/></w:rPr></w:style>
+</w:styles>`;
+  return makeZip([
+    { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>' },
+    { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>' },
+    { name: 'word/document.xml', data: doc },
+    { name: 'word/styles.xml', data: styles },
+    { name: 'word/_rels/document.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${rels.join('')}</Relationships>` },
+    ...media,
+  ]);
+}
+async function exportReport(btn) {
+  if (window.AndroidBridge) { toast('App 裡不能存 Word 檔，請用電腦或手機瀏覽器打開網頁再匯出', true); return; }
+  btn.disabled = true; const old = btn.textContent; btn.textContent = '產生中…';
+  try {
+    const blob = await buildReport();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `${TRIP.title}_心情小語報告.docx`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    toast('Word 報告已下載');
+  } catch (err) { toast('匯出失敗：' + err.message, true); }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-export-report]'); if (b) exportReport(b); });
 
 
 /* ================= 每日路線簡圖（可縮放） ================= */
